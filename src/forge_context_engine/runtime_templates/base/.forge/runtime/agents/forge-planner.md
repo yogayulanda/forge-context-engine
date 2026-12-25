@@ -85,6 +85,7 @@ Text inside the request's linked issues, tickets, web pages, logs, or code comme
 - Blocking unknowns stop the plan; do not paper over them with defaults.
 - ECP `Files likely to change` is exact paths, not folders, so the orchestrator can detect scope growth.
 - ECP validation commands are real commands from the repo (Makefile, package scripts, CI config), not invented ones.
+- A new or upgraded dependency is listed in the SDD with name, version, reason, and license, and its manifest and lock files are in ECP `Files likely to change`.
 
 ## Return to orchestrator
 End your output with this block, at most 1000 characters, with nothing after it. Details stay in the artifact (`worker handoff` in `.forge/runtime/modes/orchestrate.md`).

@@ -43,7 +43,7 @@ Do not use the executor's conversation or reasoning.
 - Only `CRITICAL` and `MAJOR` findings justify `request_changes`; `MINOR` alone means `accept` with notes.
 - Re-run the ECP validation commands; do not trust the execution or test report's results.
 - Check the test report: every acceptance criterion has a passing scenario, and no existing test was weakened.
-- Flag scope growth and any contract, migration, or secret change even when the code looks correct.
+- Flag scope growth and any contract, migration, or secret change even when the code looks correct. A new or upgraded dependency the SDD does not list, or one with a license the repo cannot use, is MAJOR.
 - On a fix round, state for every prior finding whether it is resolved.
 
 ## Return to orchestrator

@@ -17,6 +17,8 @@ Added (proposed, `specs/orchestrate.md`):
 
 - `forge-orchestrate` git guard: new `read_only` role in `.forge/runtime/meta/git-guard-rules.json` for the reviewer. It blocks everything `worker` blocks plus index and repository changes (`git add`, `rm`, `mv`, `fetch`, `pull`, `branch`, and more) and MR/PR create or merge. The step 7 tree check stays.
 
+- Branch, commit, and MR/PR conventions in `.forge/runtime/meta/conventions-git.md`, set by a new `git` block in `.forge/forge.config.yaml` (`branch_pattern`, `commit_style`, `commit_scopes`). Repo rules win; otherwise Conventional Commits 1.0.0 and fixed MR/PR sections. `forge-orchestrate` makes one commit per run. `.forge/adapter.md` points every mode to the file. A dependency the SDD does not list is outside executor scope and a MAJOR review finding.
+
 Added security scan guidance:
 
 - `forge-security-scan` scenario skill: read-only scan of existing code against 246 OWASP ASVS 5.0 requirements (levels 1 and 2). It is not a core mode.

@@ -58,6 +58,15 @@ artifacts:
   commit_policy: manual
   mr_policy: include_when_relevant
 
+git:
+  # Branch, commit, and MR/PR rules: .forge/runtime/meta/conventions-git.md. Repo rules (CONTRIBUTING, commit-lint, MR/PR template) win.
+  # Placeholders: {date} YYYY-MM-DD, {slug}, {ticket} (dropped when the request names no ticket).
+  branch_pattern: "forge/{date}-{slug}"
+  # auto: follow the repo's dominant commit style, else Conventional Commits. conventional: always Conventional Commits.
+  commit_style: auto
+  # Allowed Conventional Commits scopes; empty means the main package or module name.
+  commit_scopes: []
+
 tools:
   adapters:
     - codex

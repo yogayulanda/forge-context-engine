@@ -24,6 +24,7 @@ Thin adapter contract for target-repository entrypoints such as `AGENTS.md`, `CL
 - Tool-specific edit mechanics belong in tool wrappers or a clearly labeled `Target Tool Notes` section, not in universal lifecycle artifacts.
 - Universal Plan, ECP, Execution Report, and Review artifacts stay tool-neutral unless explicitly targeted.
 - Commit, push, merge, and similar repository publication actions remain human-controlled unless explicitly requested. `forge-orchestrate` is such a request: it may commit and push a feature branch and open an MR/PR, never merge, tag, or deploy.
+- Any tool or mode that creates a branch, writes a commit message, or writes an MR/PR title or body follows `.forge/runtime/meta/conventions-git.md` and the `git` block in `.forge/forge.config.yaml`.
 
 ## Core lifecycle
 

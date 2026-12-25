@@ -37,6 +37,7 @@ Load the relevant scoped file when a task specializes in that area. Do not load 
 | `conventions-validation.md` | Validation reporting, testing expectations, review evidence, prerequisite checks, missing validation behavior |
 | `conventions-risk.md` | Risk classification, governance checks, approval-sensitive decisions, safety boundaries, secret handling |
 | `conventions-language.md` | Language consistency, Indonesian/English usage, naming guidance, tone, reference stability |
+| `conventions-git.md` | Branch names, commit messages, MR/PR titles and bodies |
 
 ---
 
