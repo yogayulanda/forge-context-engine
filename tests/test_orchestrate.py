@@ -609,5 +609,61 @@ class PublishForceAddSpecAndValidationTests(unittest.TestCase):
         rejected = self.cases.split("## 3.", 1)[1].split("\n## ", 1)[0]
         self.assertIn("Staging artifacts with `git add -A`, a directory, or a glob", rejected)
 
+class GitConventionsTests(unittest.TestCase):
+    PATH = ".forge/runtime/meta/conventions-git.md"
+
+    def setUp(self) -> None:
+        self.templates = iter_template_files("base")
+
+    def test_conventions_file_ships_and_matches_runtime_copy(self) -> None:
+        self.assertIn(self.PATH, _files(("codex",)))
+        self.assertTrue(_is_managed_file(self.PATH, "service", ("codex",)))
+        self.assertEqual(self.templates[self.PATH], (ROOT / "runtime" / self.PATH).read_text(encoding="utf-8"))
+        text = self.templates[self.PATH]
+        for phrase in ("Conventional Commits 1.0.0", "`git.branch_pattern`", "Never invent a ticket ID", "One orchestrated run is one commit", "`Output redaction`"):
+            self.assertIn(phrase, text)
+
+    def test_config_git_block_in_template_and_rendered_config(self) -> None:
+        block = 'git:\n'
+        keys = ('  branch_pattern: "{type}/{ticket}-{slug}"\n', "  commit_style: auto\n", "  commit_scopes: []\n")
+        for config in (self.templates[".forge/forge.config.yaml"], _files(("codex",))[".forge/forge.config.yaml"]):
+            self.assertIn(block, config)
+            for key in keys:
+                self.assertIn(key, config)
+
+    def test_adapter_mode_and_index_point_to_conventions(self) -> None:
+        self.assertIn("`.forge/runtime/meta/conventions-git.md`", self.templates[".forge/adapter.md"])
+        self.assertIn("| `conventions-git.md` |", self.templates[".forge/runtime/meta/conventions.md"])
+        mode = self.templates[MODE]
+        self.assertIn("`git.branch_pattern`", mode)
+        self.assertIn("Write the commit message, MR/PR title, and MR/PR body by `.forge/runtime/meta/conventions-git.md`", mode)
+
+    def test_dependency_rule_in_planner_executor_reviewer(self) -> None:
+        agents = ".forge/runtime/agents/"
+        self.assertIn("with name, version, reason, and license", self.templates[agents + "forge-planner.md"])
+        self.assertIn("A dependency the SDD does not list is outside scope.", self.templates[agents + "forge-executor.md"])
+        self.assertIn("is MAJOR.", self.templates[agents + "forge-reviewer.md"])
+
+    def test_branch_rename_after_gate_1_uses_sdd_ticket(self) -> None:
+        self.assertIn("Record `Ticket: <ID>` in the SDD header", self.templates[".forge/runtime/agents/forge-planner.md"])
+        self.assertIn("3a. Branch name: after Gate 1 passes", self.templates[MODE])
+        self.assertIn("`git branch -m <new name>`", self.templates[MODE])
+        self.assertIn("default `{type}/{ticket}-{slug}`", self.templates[self.PATH])
+
+    def test_adapter_writing_style_section(self) -> None:
+        adapter = self.templates[".forge/adapter.md"]
+        self.assertIn("## Writing style", adapter)
+        self.assertIn("junior developer", adapter)
+        self.assertIn("set `id` for Bahasa Indonesia", adapter)
+
+    def test_backend_overlays_cover_tracing_migration_and_structure(self) -> None:
+        backend = self.templates[".forge/runtime/agents/specialties/backend.md"]
+        for phrase in ("correlation ID", "expand-contract", "graceful", "one HTTP or gRPC client per dependency", "Never mock the code under test"):
+            self.assertIn(phrase, backend)
+        go = self.templates[".forge/runtime/agents/specialties/backend-go.md"]
+        for phrase in ("https://go.dev/doc/effective_go", "https://go.dev/wiki/CodeReviewComments", "clarity, simplicity, concision, maintainability, consistency"):
+            self.assertIn(phrase, go)
+
+
 if __name__ == "__main__":
     unittest.main()

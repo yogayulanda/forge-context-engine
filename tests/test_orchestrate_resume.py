@@ -72,7 +72,7 @@ class ResumeInPlaceFailurePathTests(unittest.TestCase):
             stops = _section(mode, "stop conditions")
             self.assertIn("does not apply, or the branch is the default/protected branch.", stops, name)
             self.assertIn("the current branch is its `Run` branch", self._step(mode), name)
-            self.assertIn("on branch `forge/<YYYY-MM-DD>-<slug>`", _section(mode, "report format"), name)
+            self.assertIn("on branch `<feature branch>`", _section(mode, "report format"), name)
         self.assertIn("does not apply, or the branch is the default/protected branch;", self.spec)
         self.assertIn("or on another branch", self.cases)
 

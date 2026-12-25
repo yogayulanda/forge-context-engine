@@ -46,6 +46,7 @@ task arrives
 - Evidence, citation, or constraint extraction questions load `conventions-evidence.md`.
 - Risk-sensitive, governance, approval, or secret-handling questions load `conventions-risk.md`.
 - Testing, validation, review evidence, or prerequisite checks load `conventions-validation.md`.
+- Creating a branch, writing a commit message, or writing an MR/PR loads `conventions-git.md`.
 - Assistants do not load all scoped convention files for every task.
 - Scoped convention files are referenced via the Scoped Convention Files table in `conventions.md`.
 

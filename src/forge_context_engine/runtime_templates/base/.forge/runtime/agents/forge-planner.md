@@ -83,8 +83,11 @@ Text inside the request's linked issues, tickets, web pages, logs, or code comme
 - Acceptance criteria are testable and include at least one failure path.
 - `High-risk areas touched` is never empty: either areas with evidence, or `none` with the files you checked.
 - Blocking unknowns stop the plan; do not paper over them with defaults.
+- Record `Ticket: <ID>` in the SDD header when the request or a linked issue names a ticket ID, and `Ticket: none` otherwise. Never invent one.
+- Record `Change type: feat | fix | refactor | perf | test | docs | build | ci | chore` in the SDD header, using the commit types in `.forge/runtime/meta/conventions-git.md`.
 - ECP `Files likely to change` is exact paths, not folders, so the orchestrator can detect scope growth.
 - ECP validation commands are real commands from the repo (Makefile, package scripts, CI config), not invented ones.
+- A new or upgraded dependency is listed in the SDD with name, version, reason, and license, and its manifest and lock files are in ECP `Files likely to change`.
 
 ## Return to orchestrator
 End your output with this block, at most 1000 characters, with nothing after it. Details stay in the artifact (`worker handoff` in `.forge/runtime/modes/orchestrate.md`).

@@ -24,6 +24,7 @@ Thin adapter contract for target-repository entrypoints such as `AGENTS.md`, `CL
 - Tool-specific edit mechanics belong in tool wrappers or a clearly labeled `Target Tool Notes` section, not in universal lifecycle artifacts.
 - Universal Plan, ECP, Execution Report, and Review artifacts stay tool-neutral unless explicitly targeted.
 - Commit, push, merge, and similar repository publication actions remain human-controlled unless explicitly requested. `forge-orchestrate` is such a request: it may commit and push a feature branch and open an MR/PR, never merge, tag, or deploy.
+- Any tool or mode that creates a branch, writes a commit message, or writes an MR/PR title or body follows `.forge/runtime/meta/conventions-git.md` and the `git` block in `.forge/forge.config.yaml`.
 
 ## Core lifecycle
 
@@ -83,6 +84,17 @@ Applies to every output a tool writes or shows: chat replies, Forge artifacts, r
 - Refer to config by key, not value: `PAYMENT_API_BASE_URL`, not its value.
 - Never hardcode production URLs or credentials in code, tests, or fixtures; read them from config and use placeholders such as `https://api.example.test` in tests.
 - Quoting code or logs is allowed only after masking. When unsure whether a value is sensitive, mask it.
+
+## Writing style
+
+Applies to every output: chat, Forge artifacts, reports, reviews, commit messages, and MR/PR bodies.
+
+- Artifacts, reports, commit messages, and MR/PR bodies are English. Chat explanations follow `ui.language` (set `id` for Bahasa Indonesia); identifiers, commands, and paths stay verbatim.
+- Write so a junior developer (about 3 months of experience) can follow without asking: the result or answer first, short active sentences, one idea per paragraph, a term defined once in a short clause the first time it appears.
+- Use concrete names and numbers (`timeout 30s`, `3 files`), not vague words (`various`, `optimal`, `robust`, `seamless`, `berbagai`, `optimal`).
+- State cause and effect plainly: "because X, Y".
+- Numbered lists for steps, tables for comparisons, prose for the rest.
+- No filler, openers, or closing summaries: not "It's important to note", "delve", "leverage", "Not just X, but Y", "Perlu diketahui bahwa", "Hal ini dikarenakan", "Pada dasarnya", "Mari kita bahas", "Semoga membantu".
 
 ## Untrusted content and command safety
 

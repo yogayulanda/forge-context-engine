@@ -17,6 +17,11 @@ Added (proposed, `specs/orchestrate.md`):
 
 - `forge-orchestrate` git guard: new `read_only` role in `.forge/runtime/meta/git-guard-rules.json` for the reviewer. It blocks everything `worker` blocks plus index and repository changes (`git add`, `rm`, `mv`, `fetch`, `pull`, `branch`, and more) and MR/PR create or merge. The step 7 tree check stays.
 
+- Branch, commit, and MR/PR conventions in `.forge/runtime/meta/conventions-git.md`, set by a new `git` block in `.forge/forge.config.yaml` (`branch_pattern`, `commit_style`, `commit_scopes`). Repo rules win; otherwise Conventional Commits 1.0.0 and fixed MR/PR sections. `forge-orchestrate` makes one commit per run. `.forge/adapter.md` points every mode to the file. A dependency the SDD does not list is outside executor scope and a MAJOR review finding.
+- Default branch pattern is `{type}/{ticket}-{slug}` (for example `feature/PAY-123-add-transfer-limit`). The planner records `Ticket` and `Change type` in the SDD, and the orchestrator renames the local branch after Gate 1 when they change the name.
+- `Writing style` in `.forge/adapter.md`: English artifacts written for a junior developer, chat in `ui.language`, no filler phrases.
+- `backend` overlay: correlation ID propagation, API shape, expand-contract migrations with rollback, one client per dependency, graceful shutdown, minimal non-breaking changes, no `utils`/`constants` dumps, fake only external boundaries. `backend-go` overlay: official Go sources and priority order, domain package layout, clear names and doc comments, short functions.
+
 Added security scan guidance:
 
 - `forge-security-scan` scenario skill: read-only scan of existing code against 246 OWASP ASVS 5.0 requirements (levels 1 and 2). It is not a core mode.
