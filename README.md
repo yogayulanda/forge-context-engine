@@ -162,7 +162,7 @@ What `forge update` does with your changes:
 |---|---|
 | `.forge/context/`, `.forge/agents/`, `.forge/generated/` | Yours. Never touched |
 | `.forge/forge.config.yaml`, `.forge/workspace.yaml` | Your edits are kept |
-| Any other Forge file you edited | The update stops and names the file, so nothing is overwritten |
+| Any other Forge file you edited | Your copy is saved to `.forge/temp/update-backup/`, then the file is refreshed |
 
 ## What Gets Installed
 
@@ -204,7 +204,7 @@ What `forge update` does with your changes:
 | Problem | Fix |
 |---|---|
 | `forge: command not found` | Reinstall with `uv tool install ...`, then run `uv tool update-shell` and open a new terminal |
-| `forge update` stops on a modified file | Restore that file with git, then run it again. Keep team rules in `.forge/agents/`, which updates never touch |
+| `forge update` replaced a file you edited | Your copy is in `.forge/temp/update-backup/`. Keep team rules in `.forge/agents/`, which updates never touch |
 | Forge files appear in the wrong folder | Run Forge from the repository root |
 | Not sure what an update will change | Commit your work first, then run `forge update --dry-run` |
 

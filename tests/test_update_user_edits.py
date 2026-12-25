@@ -72,13 +72,38 @@ class UpdateKeepsUserEditsTests(unittest.TestCase):
             self.assertEqual(_update(self.target)[0], 0)
             self.assertEqual((self.target / WORKSPACE).read_text(encoding="utf-8"), edited)
 
-    def test_other_edited_managed_file_still_stops_the_update(self) -> None:
+    def test_other_edited_managed_file_is_backed_up_and_refreshed(self) -> None:
         _init(self.target)
         path = self.target / MODE
-        path.write_text(path.read_text(encoding="utf-8") + "local note\n", encoding="utf-8")
+        original = path.read_text(encoding="utf-8")
+        other = self.target / ".forge/adapter.md"
+        other.unlink()
+        for number in (1, 2):
+            edited = original + f"local note {number}\n"
+            path.write_text(edited, encoding="utf-8")
+            status, output = _update(self.target)
+            self.assertEqual(status, 0, output)
+            self.assertEqual(path.read_text(encoding="utf-8"), original)
+            self.assertTrue(other.exists())
+            backups = sorted((self.target / ".forge/temp/update-backup").glob(f"*/{MODE}"))
+            self.assertEqual(len(backups), number)
+            self.assertIn(edited, [backup.read_text(encoding="utf-8") for backup in backups])
+            self.assertIn(".forge/temp/update-backup/", output)
         status, output = _update(self.target)
-        self.assertEqual(status, 1)
-        self.assertIn("managed file modified locally", output)
+        self.assertEqual(status, 0, output)
+        self.assertNotIn("was edited here", output)
+
+    def test_dry_run_names_the_backup_and_writes_nothing(self) -> None:
+        _init(self.target)
+        path = self.target / MODE
+        path.write_text("mine\n", encoding="utf-8")
+        out = io.StringIO()
+        with redirect_stdout(out):
+            status = run_update(target=self.target, dry_run=True, assume_yes=True, selected_tools=None)
+        self.assertEqual(status, 0)
+        self.assertIn("would be saved to", out.getvalue())
+        self.assertEqual(path.read_text(encoding="utf-8"), "mine\n")
+        self.assertFalse((self.target / ".forge/temp/update-backup").exists())
 
 
 class MissingConfigEntriesTests(unittest.TestCase):

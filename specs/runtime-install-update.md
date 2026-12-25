@@ -431,7 +431,8 @@ If no Forge runtime is detected:
 Conflict behavior:
 - never overwrite existing entrypoint files blindly
 - never overwrite user-owned context paths
-- if a managed file was locally modified, report conflict and exit non-zero
+- if a managed file was locally modified, copy it to `.forge/temp/update-backup/<time>/<path>`, refresh the file, name the backup in the report, and continue; a backup is never overwritten
+- any other conflict stops the whole update before a file is written, and the report says that nothing changed
 - exception: `.forge/forge.config.yaml` and `.forge/workspace.yaml` are managed but meant to be edited; an edited copy is kept, reported as `skipped`, and does not stop the update. For the config, the report names default keys and policy items missing from the user's file
 - the manifest keeps the hash of the default for these two files, never the hash of the edit, so a later update cannot mistake the edit for a pristine file
 - `--yes` does not bypass unsafe managed-file overwrite boundaries

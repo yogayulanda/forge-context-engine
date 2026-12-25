@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import sys
 from dataclasses import dataclass, field, replace
+from datetime import datetime
 from pathlib import Path
 import re
 import shutil
@@ -210,7 +211,7 @@ DETAIL_CONFLICT_EXISTING = "existing file would be overwritten"
 DETAIL_CONFLICT_PROPOSAL = "existing migration proposal file differs"
 DETAIL_CONFLICT_MIGRATION = "context migration target already exists"
 DETAIL_CONFLICT_ARCHIVE = "deprecated runtime archive target already exists"
-DETAIL_CONFLICT_LOCAL = "managed file modified locally"
+DETAIL_EDIT_BACKED_UP = "managed file refresh; your edited copy is backed up"
 DETAIL_PRESERVED_NON_SELECTED = "existing non-selected entrypoint preserved"
 DETAIL_ADOPTION_PREVIEW = "adoption preview only"
 DETAIL_LEGACY_PRESERVED = "legacy managed file preserved; current hash adopted"
@@ -219,6 +220,7 @@ DETAIL_ENTRYPOINT_ADOPTED = "existing Forge-like wrapper adopted"
 DETAIL_WORKSPACE_PRESERVED = "user-edited workspace file preserved"
 DETAIL_CONFIG_PRESERVED = "user-edited config preserved"
 CONFIG_PATH = ".forge/forge.config.yaml"
+UPDATE_BACKUP_ROOT = ".forge/temp/update-backup"
 # Managed files users are expected to edit: `forge update` refreshes them only while pristine.
 USER_EDITABLE_MANAGED_PATHS = {
     CONFIG_PATH: DETAIL_CONFIG_PRESERVED,
@@ -274,7 +276,6 @@ MESSAGES = {
         "conflict_reason_proposal": "Reason: a migration proposal file already exists with different content, so Forge stopped before overwriting it.",
         "conflict_reason_migration": "Reason: a direct migration target already exists, so Forge stopped before overwriting `.forge/context` or the legacy archive.",
         "conflict_reason_archive": "Reason: archiving this deprecated runtime path would overwrite an existing archive destination, so Forge stopped before moving it.",
-        "conflict_reason_local": "Reason: this Forge-managed file differs from the last recorded managed hash, so Forge stopped to avoid overwriting local changes.",
         "conflict_reason_generic": "Reason: this path could not be updated safely without risking local changes.",
         "conflict_action_review": "Review local changes first: `git diff -- {path}`",
         "conflict_action_migrate": "Review, move, rename, or remove the existing migration target or archive path before rerunning `forge migrate-context`.",
@@ -282,7 +283,7 @@ MESSAGES = {
         "conflict_action_replace": "If the local changes are not needed, replace the file with the current Forge-managed version, then rerun `forge update`.",
         "conflict_action_merge": "If both local changes and new Forge updates matter, merge them manually, then rerun `forge update`.",
         "conflict_action_init": "If you want to keep the existing file, move or rename it before rerunning `forge init`, or initialize Forge in a clean target.",
-        "update_conflicts": "Update stopped with conflicts. No conflicting managed files were overwritten.",
+        "update_conflicts": "Update stopped with conflicts. No file was changed; the counts above are only a preview.",
         "preserved_user_count": "User-owned paths preserved",
         "preserved_local_count": "Local-only paths preserved",
         "initialized_use_update": "Forge is already initialized in {target}. Use `forge update`.",
@@ -352,7 +353,6 @@ MESSAGES = {
         "conflict_reason_proposal": "Alasan: file proposal migrasi sudah ada dengan isi berbeda, jadi Forge berhenti sebelum menimpanya.",
         "conflict_reason_migration": "Alasan: target migrasi langsung sudah ada, jadi Forge berhenti sebelum menimpa `.forge/context` atau arsip legacy.",
         "conflict_reason_archive": "Alasan: pengarsipan path runtime deprecated ini akan menimpa tujuan arsip yang sudah ada, jadi Forge berhenti sebelum memindahkannya.",
-        "conflict_reason_local": "Alasan: file Forge-managed ini berbeda dari hash managed terakhir yang tercatat, jadi Forge berhenti agar perubahan lokal tidak tertimpa.",
         "conflict_reason_generic": "Alasan: path ini tidak bisa diperbarui dengan aman tanpa berisiko menimpa perubahan lokal.",
         "conflict_action_review": "Tinjau perubahan lokal dulu: `git diff -- {path}`",
         "conflict_action_migrate": "Tinjau, pindahkan, rename, atau hapus target migrasi atau path arsip yang sudah ada sebelum menjalankan ulang `forge migrate-context`.",
@@ -360,7 +360,7 @@ MESSAGES = {
         "conflict_action_replace": "Jika perubahan lokal tidak diperlukan, ganti file dengan versi Forge-managed terbaru, lalu jalankan ulang `forge update`.",
         "conflict_action_merge": "Jika perubahan lokal dan update Forge sama-sama penting, merge manual dulu, lalu jalankan ulang `forge update`.",
         "conflict_action_init": "Jika ingin mempertahankan file yang ada, pindahkan atau rename file tersebut sebelum menjalankan ulang `forge init`, atau inisialisasi Forge di target yang bersih.",
-        "update_conflicts": "Update dihentikan karena ada konflik. File managed yang konflik tidak ditimpa.",
+        "update_conflicts": "Update dihentikan karena ada konflik. Tidak ada file yang berubah; jumlah di atas hanya pratinjau.",
         "preserved_user_count": "User-owned paths preserved",
         "preserved_local_count": "Local-only paths preserved",
         "initialized_use_update": "Forge sudah diinisialisasi di {target}. Gunakan `forge update`.",
@@ -929,7 +929,6 @@ CONFLICT_REASON_KEYS = {
     DETAIL_CONFLICT_ARCHIVE: "conflict_reason_archive",
     DETAIL_CONFLICT_PROPOSAL: "conflict_reason_proposal",
     DETAIL_CONFLICT_EXISTING: "conflict_reason_existing",
-    DETAIL_CONFLICT_LOCAL: "conflict_reason_local",
 }
 
 
@@ -1265,8 +1264,17 @@ def _apply_regular_file(
             report.add("skipped", rel_path, DETAIL_LEGACY_PRESERVED)
             return False
         if locally_edited:
-            report.add("conflict", rel_path, DETAIL_CONFLICT_LOCAL)
-            return True
+            backup_path = _next_update_backup_path(target_root, rel_path)
+            report.add_note(
+                f"{rel_path} was edited here. Your copy {'would be' if dry_run else 'is'} saved to "
+                f"{to_manifest_path(target_root, backup_path)}. Keep team rules in .forge/agents/, which updates never touch."
+            )
+            if not dry_run:
+                backup_path.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(path, backup_path)
+                path.write_text(content, encoding="utf-8")
+            report.add("updated", rel_path, DETAIL_EDIT_BACKED_UP)
+            return False
         if dry_run:
             report.add("updated", rel_path, DETAIL_MANAGED_REFRESH)
             return False
@@ -2188,6 +2196,18 @@ def _looks_like_legacy_forge_config(content: str) -> bool:
     return any(marker in content for marker in legacy_markers) and not all(
         marker in content for marker in current_markers
     )
+
+
+def _next_update_backup_path(target_root: Path, rel_path: str) -> Path:
+    """Return a free backup path, so a later update never overwrites an earlier backup."""
+
+    stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
+    candidate = target_root / UPDATE_BACKUP_ROOT / stamp / rel_path
+    index = 1
+    while candidate.exists():
+        candidate = target_root / UPDATE_BACKUP_ROOT / f"{stamp}-{index}" / rel_path
+        index += 1
+    return candidate
 
 
 def _next_legacy_config_backup_path(target_root: Path) -> Path:
