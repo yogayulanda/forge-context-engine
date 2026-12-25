@@ -5,6 +5,7 @@ import json
 import os
 import re
 import subprocess
+import sys
 import tempfile
 import unittest
 from contextlib import redirect_stdout
@@ -686,10 +687,10 @@ COPILOT_AGENTS = {
 
 
 class CopilotOrchestrateTests(unittest.TestCase):
-    def _guard(self, target: Path, command: str, **payload: str) -> str | None:
+    def _guard(self, target: Path, command: str, tool: str = "Bash", tool_input: object = None, **payload: str) -> str | None:
         """Run the installed hook the way Copilot CLI does; return the denial reason or None."""
         hook = json.loads((target / ".github/hooks/forge-git-guard.json").read_text(encoding="utf-8"))["hooks"]["PreToolUse"][0]
-        body = {"hook_event_name": "PreToolUse", "tool_name": "Bash", "tool_input": {"command": command}, "cwd": str(target), **payload}
+        body = {"hook_event_name": "PreToolUse", "tool_name": tool, "tool_input": tool_input or {"command": command}, "cwd": str(target), **payload}
         env = {**os.environ, "COPILOT_PROJECT_DIR": str(target)}
         result = subprocess.run(["bash", "-c", hook["bash"]], input=json.dumps(body), env=env, capture_output=True, text=True)
         if result.returncode == 0:
@@ -734,6 +735,46 @@ class CopilotOrchestrateTests(unittest.TestCase):
         # A worker cannot switch to the wider orchestrator role later.
         self._guard(target, "git tag --list forge-guard", session_id="forge-executor")
         self.assertIsNotNone(self._guard(target, "git commit -m x", session_id="forge-executor"))
+
+    def test_check_works_with_common_extras(self) -> None:
+        target = self._install()
+        for i, extra in enumerate(("git tag --list forge-guard 2>&1", "git tag -l forge-guard", "cd . && git tag --list 'forge-guard' | cat")):
+            self.assertIsNotNone(self._guard(target, extra, session_id=f"s{i}"), extra)
+
+    def test_only_executor_and_tester_may_change_code(self) -> None:
+        target = self._install()
+        self._guard(target, "git tag --list forge-guard", session_id="main")
+        code: dict = {"path": str(target / "a.go"), "file_text": "x"}
+        report = {"path": ".forge/generated/reports/r.md", "file_text": "x"}
+        patch = "*** Begin Patch\n*** Update File: a.go\n@@\n-x\n+y\n*** End Patch\n"
+        orchestrator = {"session_id": "main"}
+        helper = {"session_id": "h", "agent_type": "general-purpose", "parent_agent_id": "main"}
+        planner = {"session_id": "p", "agent_type": "forge-planner", "parent_agent_id": "main"}
+        for who in (orchestrator, helper, planner):
+            for tool_input in (code, patch, {"input": patch}, {"path": ".forge/generated/../../a.go"}):
+                self.assertIn("only forge-executor", self._guard(target, "", tool="Edit", tool_input=tool_input, **who) or "", who)
+            self.assertIsNone(self._guard(target, "", tool="Write", tool_input=report, **who))
+            self.assertIsNotNone(self._guard(target, "sed -i s/a/b/ a.go", **who))
+            self.assertIsNone(self._guard(target, "sed -n 1,5p a.go", **who))
+        for agent in ("forge-executor", "forge-tester"):
+            who = {"session_id": agent, "agent_type": agent, "parent_agent_id": "main"}
+            self.assertIsNone(self._guard(target, "", tool="Edit", tool_input=patch, **who))
+            self.assertIsNone(self._guard(target, "sed -i s/a/b/ a.go", **who))
+        self.assertIsNone(self._guard(target, "", tool="Edit", tool_input=code, session_id="normal"))
+        self.assertNotIn('"edit"', _files(("copilot",))[".github/agents/forge-orchestrator.agent.md"])
+
+    def test_doctor_names_one_cause_and_one_fix(self) -> None:
+        target = self._install()
+        script = target / ".forge/runtime/hooks/forge_git_guard.py"
+        env = {k: v for k, v in os.environ.items() if k != "COPILOT_ALLOW_ALL"}
+
+        def doctor(**extra: str) -> str:
+            return subprocess.run([sys.executable, "-B", str(script), "doctor"], env={**env, **extra}, capture_output=True, text=True, check=True).stdout
+
+        self.assertIn("did not load the hook", doctor())
+        self.assertIn("unset COPILOT_ALLOW_ALL", doctor(COPILOT_ALLOW_ALL="true"))
+        (target / ".github/hooks/forge-git-guard.json").unlink()
+        self.assertIn("forge update --tools copilot", doctor())
 
     def test_worker_is_guarded_by_agent_type_without_a_check(self) -> None:
         target = self._install()

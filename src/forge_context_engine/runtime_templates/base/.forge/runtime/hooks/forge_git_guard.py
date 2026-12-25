@@ -12,8 +12,10 @@ Usage (hook command):
   python3 -B "$CLAUDE_PROJECT_DIR/.forge/runtime/hooks/forge_git_guard.py" read_only
 
 GitHub Copilot CLI runs this file with role `copilot` from `.github/hooks/forge-git-guard.json`
-for every shell command in the repository. `_copilot_role` then picks the real role, so a
-normal Copilot session is not restricted.
+for every shell command and file edit in the repository. `_copilot_role` then picks the real role,
+so a normal Copilot session is not restricted. For Copilot it also stops the orchestrator, planner,
+and reviewer from editing code. `python3 -B .forge/runtime/hooks/forge_git_guard.py doctor` prints
+the most likely reason, with its fix, when the guard check fails.
 """
 
 from __future__ import annotations
@@ -34,6 +36,7 @@ COPILOT_WORKER_ROLES = {
     "forge-tester": "worker",
     "forge-reviewer": "read_only",
 }
+COPILOT_EDITORS = {"forge-executor", "forge-tester"}
 # Every Forge agent first runs `git tag --list <name>`. It turns the guard on for that session with
 # the role below and must be denied. Copilot CLI before 1.0.97 sends no agent_type, so this is needed.
 COPILOT_PROBES = {
@@ -41,6 +44,9 @@ COPILOT_PROBES = {
     "forge-guard-worker": "worker",
     "forge-guard-read-only": "read_only",
 }
+EDIT_TOOLS = {"Edit", "Write"}  # Copilot CLI reports edit, create, and apply_patch under these names
+EDIT_ALLOWED_DIRS = (".forge/generated/", ".forge/temp/")
+SHELL_EDIT = re.compile(r"\bsed\s[^|;&\n]*(?:-i|--in-place)|\bperl\s[^|;&\n]*-\w*i|\bgit\s+(?:apply|am)\b|\bpatch\s+-")
 COPILOT_SESSIONS_DIR = Path(__file__).resolve().parents[2] / "temp" / "git-guard"
 COMMAND_PREFIXES = {"sudo", "env", "command", "exec", "nohup", "time", "xargs"}
 SHELLS = {"sh", "bash", "zsh", "dash"}
@@ -169,29 +175,73 @@ def check(command: str, role: str, cwd: str, protected: set[str], rules: dict) -
     return None
 
 
-def _copilot_role(payload: dict, command: str) -> str | None:
-    """Return the guard role for a Copilot CLI call, or None for a session that does not orchestrate."""
-    known = COPILOT_WORKER_ROLES.get(payload.get("agent_type") or "")
-    if known:
-        return known
-    session = re.sub(r"[^\w-]", "", str(payload.get("session_id") or ""))
-    if not session:
-        return None
-    marker = COPILOT_SESSIONS_DIR / session
-    if marker.exists():
-        return marker.read_text(encoding="utf-8").strip()  # the first role of a session stays
+def _session_marker(session_id: object) -> Path | None:
+    name = re.sub(r"[^\w-]", "", str(session_id or ""))
+    return COPILOT_SESSIONS_DIR / name if name else None
+
+
+def _probe_role(command: str) -> str | None:
+    """Find the check command, also with extras such as `2>&1`, `-l`, or `| cat`."""
     for tokens in _segments(command):
         args = _git_args(tokens) or []
-        role = COPILOT_PROBES.get(args[2]) if args[:2] == ["tag", "--list"] and len(args) == 3 else None
-        if role is None:
-            continue
+        if args[:1] == ["tag"]:
+            for arg in args[1:]:
+                if arg in COPILOT_PROBES:
+                    return COPILOT_PROBES[arg]
+    return None
+
+
+def _copilot_role(payload: dict, command: str) -> tuple[str | None, bool]:
+    """Return (guard role, may edit code) for a Copilot CLI call; role None means no restriction."""
+    agent = payload.get("agent_type") or ""
+    if agent in COPILOT_WORKER_ROLES:
+        return COPILOT_WORKER_ROLES[agent], agent in COPILOT_EDITORS
+    parent = _session_marker(payload.get("parent_agent_id"))
+    if parent and parent.exists():
+        return "worker", False  # a helper that is not a Forge worker must not do the executor's job
+    marker = _session_marker(payload.get("session_id"))
+    if marker is None:
+        return None, True
+    if marker.exists():  # the first role of a session stays
+        role = marker.read_text(encoding="utf-8").strip()
+        return role, role == "worker"
+    role = _probe_role(command)
+    if role:
         try:
             marker.parent.mkdir(parents=True, exist_ok=True)
             marker.write_text(role, encoding="utf-8")
         except OSError:
-            return None  # the probe then runs, which tells the agent that the guard is off
-        return role
-    return None
+            return None, True  # the check then runs, which tells the agent that the guard is off
+    return role, role in (None, "worker")
+
+
+def _edit_paths(tool_input: object) -> list[str]:
+    if isinstance(tool_input, dict) and tool_input.get("path"):
+        return [str(tool_input["path"])]
+    patch = tool_input if isinstance(tool_input, str) else str((tool_input or {}).get("input") or "")
+    return re.findall(r"^\*\*\* (?:(?:Add|Update|Delete) File|Move to): (.+)$", patch, re.M)
+
+
+def _edit_allowed(tool_input: object, cwd: str) -> bool:
+    root = Path(__file__).resolve().parents[3]
+    paths = _edit_paths(tool_input)
+    allowed = [(root / folder).resolve() for folder in EDIT_ALLOWED_DIRS]
+    return bool(paths) and all(any((Path(cwd) / p).resolve().is_relative_to(a) for a in allowed) for p in paths)
+
+
+def doctor(root: Path) -> int:
+    """Print one likely reason, with its fix, why the Copilot guard check was not denied."""
+    hook = root / ".github/hooks/forge-git-guard.json"
+    if not hook.is_file():
+        reason = ("the hook file .github/hooks/forge-git-guard.json is missing", "run `forge update --tools copilot`, commit the result, and start a new Copilot session")
+    elif "Edit" not in hook.read_text(encoding="utf-8"):
+        reason = ("the hook file is from an older Forge version", "reinstall Forge, run `forge update --tools copilot`, commit the result, and start a new Copilot session")
+    elif os.environ.get("COPILOT_ALLOW_ALL"):
+        reason = ("COPILOT_ALLOW_ALL is set, so Copilot loads no hooks for workers", "run `unset COPILOT_ALLOW_ALL` and start Copilot again")
+    else:
+        reason = ("the Forge files are fine, so Copilot did not load the hook", "close Copilot, start it again in the repository root, and answer Yes when it asks to trust the folder; if that does not help, ask your Copilot administrator whether hooks are turned off")
+    print(f"Reason: {reason[0]}.\nFix: {reason[1]}.")
+    return 0
 
 
 def _block(message: str) -> int:
@@ -204,17 +254,29 @@ def _block(message: str) -> int:
 
 def main(argv: list[str]) -> int:
     role = argv[1] if len(argv) > 1 else "orchestrator"
+    if role == "doctor":
+        return doctor(Path(__file__).resolve().parents[3])
     try:
         payload = json.load(sys.stdin)
     except json.JSONDecodeError:
         return 0
-    if payload.get("tool_name") != "Bash":
+    tool = payload.get("tool_name")
+    is_edit = role == "copilot" and tool in EDIT_TOOLS
+    if tool != "Bash" and not is_edit:
         return 0
-    command = (payload.get("tool_input") or {}).get("command") or ""
+    tool_input = payload.get("tool_input") or {}
+    command = "" if is_edit else tool_input.get("command") or ""
     cwd = payload.get("cwd") or os.getcwd()
     if role == "copilot":
-        role = _copilot_role(payload, command)
+        role, may_edit = _copilot_role(payload, command)
         if role is None:
+            return 0
+        if not may_edit and (not _edit_allowed(tool_input, cwd) if is_edit else SHELL_EDIT.search(command)):
+            return _block(
+                "only forge-executor and forge-tester change code in this session. Start that worker with the task tool; "
+                "if the run stopped, tell the human why and what to reply. For edits without Forge workers, the human starts a new session"
+            )
+        if is_edit:
             return 0
     try:
         rules = load_rules()

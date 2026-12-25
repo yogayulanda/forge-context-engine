@@ -99,7 +99,13 @@ The guard is a repository hook, `.github/hooks/forge-git-guard.json`. It sees ev
 | planner, executor, tester | also `git commit`, every `git push`, `reset`, `checkout`, `stash`, and similar |
 | reviewer | also `git add`, `fetch`, `pull`, and `gh pr create`; it has no edit tool |
 
-If the guard check fails:
+After `forge update`, close Copilot and start a new session. An open session keeps the old orchestrator instructions, and `/clear` leaves the orchestrator agent, so plain Copilot answers from then on.
+
+If the guard check fails, this prints the most likely cause and one fix:
+
+```bash
+python3 -B .forge/runtime/hooks/forge_git_guard.py doctor
+```
 
 | What you see | Cause | Fix |
 |---|---|---|
@@ -110,7 +116,7 @@ If the guard check fails:
 | Only a worker reports `git guard off` | `COPILOT_ALLOW_ALL=true` is set, so Copilot loads no hooks for workers | `unset COPILOT_ALLOW_ALL`, start again, answer `Yes` |
 | Denied with another message | The hook failed | Send the message to whoever maintains Forge |
 
-Do not start it with `--allow-all-tools` in a repository that matters: the guard covers git commands only, and Copilot's own approval prompt covers the rest.
+Do not start it with `--allow-all-tools` in a repository that matters: the guard covers git commands and code edits by the wrong agent only, and Copilot's own approval prompt covers the rest.
 
 What was tested: Copilot CLI 1.0.81, 1.0.93, 1.0.106, and 1.0.129 on Linux with a scripted stand-in for the model. All five agents load, each role's guard blocks what the table says, and the reviewer has no edit tool. Not tested yet: a full run with a real Copilot model, Windows PowerShell, and Copilot in VS Code.
 
