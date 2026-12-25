@@ -13,7 +13,8 @@ updated: 2026-06-04
 # Mode: Init
 
 ## include
-- `.forge/runtime/meta/*`
+- `.forge/runtime/meta/conventions.md` and `.forge/runtime/meta/conventions-context.md`
+- `.forge/runtime/meta/conventions-evidence.md` when the repository has migrations, validators, or database tables
 - active `.forge/context/*.md` files for the selected profile
 
 ## on_demand

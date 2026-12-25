@@ -9,17 +9,17 @@ evidence: [{ type: doc, ref: ../../modes/orchestrate.md }]
 owner: forge-context-engine
 updated: 2026-11-10
 applies_to: [planner, executor, reviewer]
-applies_when: layer frontend is active and the change touches web UI code
+applies_when: the change touches web UI code
 ---
 
 # Specialty: Frontend
 
-Overlay for `forge-orchestrate` workers. Each worker reads `Load` and only the `As <role>` section for its own role. It never changes the role's steps, gates, stop conditions, or limits.
+Overlay for `forge-orchestrate`: a worker reads `Load` and its own `As <role>` section only. It never changes the role's steps, gates, stop conditions, or limits.
 
-To customize, copy this file to `.forge/agents/frontend.md` and edit the copy. A file in `.forge/agents/` with the same name wins, and `forge update` never overwrites it. Put team-specific rules (libraries, error shapes, naming, test commands) in the copy, not here.
+To customize, copy this file to `.forge/agents/frontend.md` and edit the copy; it wins and `forge update` never touches it.
 
 ## Load
-- `.forge/context` layer `frontend` files.
+- `.forge/context` files the change touches: `02-architecture.md`, `04-interfaces-and-contracts.md`.
 - The nearest existing page or component that does something similar, as the pattern to copy.
 - The API client module and types for any endpoint the change calls.
 

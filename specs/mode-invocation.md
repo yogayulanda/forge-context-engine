@@ -310,7 +310,18 @@ Forge must not hide failed, skipped, blocked, or partial validation behind succe
 
 Prerequisite checks apply before validation/testing commands when the command depends on local tooling or runtime infrastructure. Examples include language/runtime tools (`go`, `node`), formatters (`gofmt`), package managers (`npm`, `pnpm`, `yarn`), dependency/codegen/protobuf tooling, Docker/compose, and explicitly required Kafka/SQL/broker/database test infrastructure.
 
-Allowed status vocabularies:
+The upper-case names in this spec are semantic classes. A mode returns the exact lowercase values listed in its own mode file:
+
+| Spec class | Value the mode returns |
+|---|---|
+| Execute classes, `PASSED`, `FAILED`, `PARTIAL`, `NOT_RUN` | the same name in lowercase |
+| `APPROVED` | `accept` |
+| `NEEDS_CHANGES` | `request_changes` |
+| `PARTIAL_REVIEW` | `needs_more_validation` |
+| `READY_FOR_EXECUTION`, `READY_FOR_PARTIAL_EXECUTION` | `ecp_ready` |
+| `NEEDS_CONFIRMATION`, `NEEDS_HUMAN_APPROVAL` | `blocked_by_decision` |
+
+Status classes:
 
 | Mode | Statuses |
 |---|---|

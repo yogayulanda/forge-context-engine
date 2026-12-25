@@ -37,12 +37,6 @@ def sha256_text(content: str) -> str:
     return sha256(normalize_text(content).encode("utf-8")).hexdigest()
 
 
-def sha256_file(path: Path) -> str:
-    """Hash a file from disk."""
-
-    return sha256_text(path.read_text(encoding="utf-8"))
-
-
 def normalize_text(content: str) -> str:
     """Normalize managed text content for stable comparisons and hashing."""
 

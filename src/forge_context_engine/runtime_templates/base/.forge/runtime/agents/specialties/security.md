@@ -14,13 +14,13 @@ applies_when: the SDD lists any high-risk area; orchestrate then runs an extra r
 
 # Specialty: Security
 
-Overlay for `forge-orchestrate` workers. Each worker reads `Load` and only the `As <role>` section for its own role. It never changes the role's steps, gates, stop conditions, or limits.
+Overlay for `forge-orchestrate`: a worker reads `Load` and its own `As <role>` section only. It never changes the role's steps, gates, stop conditions, or limits.
 
-To customize, copy this file to `.forge/agents/security.md` and edit the copy. A file in `.forge/agents/` with the same name wins, and `forge update` never overwrites it. Put team-specific rules (libraries, error shapes, naming, test commands) in the copy, not here.
+To customize, copy this file to `.forge/agents/security.md` and edit the copy; it wins and `forge update` never touches it.
 
 ## Load
 - `.forge/runtime/meta/conventions-risk.md`.
-- The security/access profile file and the interfaces/contracts profile file.
+- `.forge/context/08-security-and-access.md` and `.forge/context/04-interfaces-and-contracts.md`.
 
 ## As reviewer
 - Authentication: every new or changed entry point requires the expected authentication.

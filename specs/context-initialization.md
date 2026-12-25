@@ -642,7 +642,7 @@ Repeating `owner: TBD` across 20 files = 20 noise points. Repeating `owner: unre
 
 ## 13. Operational Rule — Layer Activation
 
-A layer is **activated** only when concrete evidence exists. See `00-meta/conventions.md` → "Layer Activation Rule" for the canonical evidence table.
+A layer is **activated** only when concrete evidence exists. See `.forge/runtime/meta/conventions-context.md` → "Areas With Evidence Only".
 
 ### Decision Flow
 

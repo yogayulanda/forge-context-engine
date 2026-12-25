@@ -58,7 +58,7 @@ Each repo's `.forge/context/` uses **one dominant natural language** for narrati
 
 The chosen language must be applied consistently across:
 
-active `.forge/context/*.md` profile files · `systems/<unit>/system.md` · `layers/<x>/<x>.md` · `.forge/runtime/meta/glossary.md` · layer `README.md`
+all active `.forge/context/*.md` files, including `98-glossary.md`.
 
 ### What MUST NEVER Be Translated
 
@@ -120,10 +120,7 @@ When one context file refers to content in another, prefer **stable references**
 
 | Prefer (stable) | Avoid (fragile) |
 |---|---|
-| `core.product` (id ref) | "the product file" |
 | `.forge/context/01-service-overview.md` (file ref) | the file currently named "Product" |
-| `core.product → producers list` (semantic ref) | `"Sumber Data"` section / `"Data Sources"` section |
-| `system.payment-service` (id ref) | "payment service docs" |
 | Slug anchor `#producers` if used consistently | Verbatim heading text in any language |
 
 ### Why

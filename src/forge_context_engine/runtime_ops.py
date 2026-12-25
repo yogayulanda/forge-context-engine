@@ -137,8 +137,7 @@ WORKSPACE_V2_CONTEXT_FILES = (
     ".forge/context/99-open-questions.md",
 )
 MIGRATION_PROPOSAL_ROOT = ".forge/context-patches/migrations/v2-context-profile"
-MIGRATION_PROPOSAL_CONTEXT_ROOT = f"{MIGRATION_PROPOSAL_ROOT}/context"
-MIGRATION_PROPOSAL_MARKDOWN = f"{MIGRATION_PROPOSAL_ROOT}/MIGRATION.md"
+INSTALL_MANIFEST_PATH = ".forge/forge-install.yaml"
 LEGACY_CONTEXT_ARCHIVE_ROOT = ".forge/context-archive/legacy-v1"
 DEPRECATED_RUNTIME_ARCHIVE_ROOT = ".forge/context-archive/deprecated-runtime"
 DEPRECATED_ROOT_WRAPPERS_ARCHIVE_ROOT = ".forge/context-archive/deprecated-root-wrappers"
@@ -179,7 +178,7 @@ LEGACY_COPILOT_PROMPT_FILES = (
     ".github/prompts/forge-update-context.prompt.md",
 )
 REGULAR_MANAGED_HASH_EXCLUDES = {
-    ".forge/forge-install.yaml",
+    INSTALL_MANIFEST_PATH,
     "AGENTS.md",
     "CLAUDE.md",
     COPILOT_TEMPLATE_PATH,
@@ -209,7 +208,6 @@ DETAIL_CONFLICT_EXISTING = "existing file would be overwritten"
 DETAIL_CONFLICT_PROPOSAL = "existing migration proposal file differs"
 DETAIL_CONFLICT_MIGRATION = "context migration target already exists"
 DETAIL_CONFLICT_ARCHIVE = "deprecated runtime archive target already exists"
-DETAIL_CONFLICT_HASH = "managed file hash unavailable for safe update"
 DETAIL_CONFLICT_LOCAL = "managed file modified locally"
 DETAIL_PRESERVED_NON_SELECTED = "existing non-selected entrypoint preserved"
 DETAIL_ADOPTION_PREVIEW = "adoption preview only"
@@ -217,6 +215,13 @@ DETAIL_LEGACY_PRESERVED = "legacy managed file preserved; current hash adopted"
 DETAIL_LEGACY_CONFIG_MIGRATION = "legacy config migration"
 DETAIL_ENTRYPOINT_ADOPTED = "existing Forge-like wrapper adopted"
 DETAIL_WORKSPACE_PRESERVED = "user-edited workspace file preserved"
+DETAIL_CONFIG_PRESERVED = "user-edited config preserved"
+CONFIG_PATH = ".forge/forge.config.yaml"
+# Managed files users are expected to edit: `forge update` refreshes them only while pristine.
+USER_EDITABLE_MANAGED_PATHS = {
+    CONFIG_PATH: DETAIL_CONFIG_PRESERVED,
+    ".forge/workspace.yaml": DETAIL_WORKSPACE_PRESERVED,
+}
 DETAIL_ENTRYPOINT_LEGACY_REPLACED = "legacy wrapper archived and replaced"
 DETAIL_ENTRYPOINT_MANUAL_REVIEW = "entrypoint contains unmanaged content; manual review required"
 DETAIL_OBSOLETE_MANAGED_CLEANUP = "obsolete managed path cleanup"
@@ -636,63 +641,55 @@ def run_update(
     assume_yes: bool,
     selected_tools: tuple[str, ...] | None,
 ) -> int:
-    """Update only Forge-managed files using manifest state or adoption-preview."""
+    """Update Forge-managed files from the install manifest, or adopt a runtime without one."""
 
-    paths = resolve_target_paths(target)
-    locale = _read_ui_language(paths.target_root)
-    report = OperationReport(dry_run=dry_run)
-    manifest_path = paths.forge_root / "forge-install.yaml"
+    target_root = resolve_target_paths(target).target_root
+    locale = _read_ui_language(target_root)
+    if (target_root / INSTALL_MANIFEST_PATH).exists():
+        return _update_installed(target_root, locale, selected_tools, dry_run=dry_run)
+    if not _detect_runtime(target_root):
+        print(_msg(locale, "no_runtime", target=str(target_root)))
+        return 1
+    return _adopt_runtime(target_root, locale, selected_tools, dry_run=dry_run, assume_yes=assume_yes)
 
-    if manifest_path.exists():
-        manifest = load_manifest(manifest_path)
-        context_layout = _detect_context_layout(paths.target_root, manifest.profile)
-        effective_tools = _merge_selected_tools(manifest.selected_tools, selected_tools)
-        if effective_tools != manifest.selected_tools:
-            report.add_note(
-                f"{_msg(locale, 'tool_selection_change')}: "
-                f"{', '.join(manifest.selected_tools)} -> {', '.join(effective_tools)}"
-            )
-        if not dry_run:
-            preview = OperationReport(dry_run=True)
-            preview.notes.extend(report.notes)
-            _update_from_manifest(
-                target_root=paths.target_root,
-                manifest=manifest,
-                selected_tools=effective_tools,
-                ui_language=locale,
-                report=preview,
-                dry_run=True,
-            )
-            if preview.statuses("conflict"):
-                _print_report(
-                    report=preview,
-                    locale=locale,
-                    title=_msg(locale, "update_title"),
-                    target_root=paths.target_root,
-                    profile=manifest.profile,
-                    selected_tools=effective_tools,
-                    mode="manifest",
-                    context_profile_version=_reported_context_profile_version(
-                        context_layout,
-                        manifest.context_profile_version,
-                    ),
-                    context_layout=context_layout,
-                )
-                print(_msg(locale, "update_conflicts"))
-                return 1
+
+def _update_installed(
+    target_root: Path,
+    locale: str,
+    selected_tools: tuple[str, ...] | None,
+    *,
+    dry_run: bool,
+) -> int:
+    """Update a repo that has an install manifest."""
+
+    manifest = load_manifest(target_root / INSTALL_MANIFEST_PATH)
+    context_layout = _detect_context_layout(target_root, manifest.profile)
+    effective_tools = _merge_selected_tools(manifest.selected_tools, selected_tools)
+    notes: list[str] = []
+    if effective_tools != manifest.selected_tools:
+        notes.append(
+            f"{_msg(locale, 'tool_selection_change')}: "
+            f"{', '.join(manifest.selected_tools)} -> {', '.join(effective_tools)}"
+        )
+
+    def run(*, preview: bool) -> OperationReport:
+        report = OperationReport(dry_run=preview, notes=list(notes))
         _update_from_manifest(
-            target_root=paths.target_root,
+            target_root=target_root,
             manifest=manifest,
             selected_tools=effective_tools,
             ui_language=locale,
             report=report,
-            dry_run=dry_run,
+            dry_run=preview,
         )
+        return report
+
+    def show(report: OperationReport) -> None:
         _print_report(
             report=report,
             locale=locale,
             title=_msg(locale, "update_title"),
-            target_root=paths.target_root,
+            target_root=target_root,
             profile=manifest.profile,
             selected_tools=effective_tools,
             mode="manifest",
@@ -702,122 +699,99 @@ def run_update(
             ),
             context_layout=context_layout,
         )
-        return 0 if not report.statuses("conflict") else 1
 
-    if not _detect_runtime(paths.target_root):
-        print(_msg(locale, "no_runtime", target=str(paths.target_root)))
+    # Preview first: one conflict stops the whole update before any file is written.
+    report = run(preview=True)
+    if dry_run:
+        show(report)
+        return 1 if report.statuses("conflict") else 0
+    if report.statuses("conflict"):
+        show(report)
+        print(_msg(locale, "update_conflicts"))
         return 1
+    report = run(preview=False)
+    show(report)
+    return 1 if report.statuses("conflict") else 0
 
-    adopted_profile = _detect_profile(paths.target_root)
-    adopted_layout = _detect_context_layout(paths.target_root, adopted_profile)
-    adopted_context_profile_version = _detect_context_profile_version(paths.target_root)
-    detected_tools = _detect_tools(paths.target_root)
+
+def _adopt_runtime(
+    target_root: Path,
+    locale: str,
+    selected_tools: tuple[str, ...] | None,
+    *,
+    dry_run: bool,
+    assume_yes: bool,
+) -> int:
+    """Create the install manifest for an existing Forge runtime, then update it."""
+
+    profile = _detect_profile(target_root)
+    context_layout = _detect_context_layout(target_root, profile)
+    context_profile_version = _detect_context_profile_version(target_root)
+    detected_tools = _detect_tools(target_root)
     effective_tools = _merge_selected_tools(detected_tools, selected_tools)
+    notes: list[str] = []
     if selected_tools and selected_tools != detected_tools:
-        report.add_note(_msg(locale, "adoption_override", tools=",".join(selected_tools)))
+        notes.append(_msg(locale, "adoption_override", tools=",".join(selected_tools)))
     elif selected_tools is None and detected_tools != DEFAULT_SELECTED_TOOLS:
-        report.add_note(
-            _msg(locale, "adoption_detected_narrower", tools=",".join(DEFAULT_SELECTED_TOOLS))
-        )
+        notes.append(_msg(locale, "adoption_detected_narrower", tools=",".join(DEFAULT_SELECTED_TOOLS)))
 
     manifest = _manifest_from_current_runtime(
-        target_root=paths.target_root,
-        profile=adopted_profile,
-        context_profile_version=adopted_context_profile_version,
+        target_root=target_root,
+        profile=profile,
+        context_profile_version=context_profile_version,
         selected_tools=effective_tools,
     )
-    if dry_run:
-        report.add("skipped", ".forge/forge-install.yaml", DETAIL_ADOPTION_PREVIEW)
+
+    def run(*, preview: bool, write_manifest: bool = True) -> OperationReport:
+        report = OperationReport(dry_run=preview, notes=list(notes))
+        if write_manifest:
+            _apply_regular_file(
+                target_root=target_root,
+                path=target_root / INSTALL_MANIFEST_PATH,
+                content=dump_manifest(manifest),
+                report=report,
+                dry_run=preview,
+                init_mode=True,
+            )
+        else:
+            report.add("skipped", INSTALL_MANIFEST_PATH, DETAIL_ADOPTION_PREVIEW)
         _update_from_manifest(
-            target_root=paths.target_root,
+            target_root=target_root,
             manifest=manifest,
             selected_tools=effective_tools,
             ui_language=locale,
             report=report,
-            dry_run=True,
+            dry_run=preview,
         )
+        return report
+
+    def show(report: OperationReport) -> None:
         _print_report(
             report=report,
             locale=locale,
             title=_msg(locale, "update_title"),
-            target_root=paths.target_root,
-            profile=adopted_profile,
+            target_root=target_root,
+            profile=profile,
             selected_tools=effective_tools,
             mode="adoption",
             detected_tools=detected_tools,
-            context_profile_version=_display_context_profile_version(adopted_context_profile_version),
-            context_layout=adopted_layout,
+            context_profile_version=_display_context_profile_version(context_profile_version),
+            context_layout=context_layout,
         )
+
+    if dry_run:
+        show(run(preview=True, write_manifest=False))
         return 0
 
     if not assume_yes and not _confirm(_msg(locale, "adoption_confirm"), locale=locale):
         print(_msg(locale, "adoption_cancelled"))
         return 1
 
-    preview = OperationReport(dry_run=True)
-    preview.notes.extend(report.notes)
-    manifest_text = dump_manifest(manifest)
-    _apply_regular_file(
-        target_root=paths.target_root,
-        path=manifest_path,
-        content=manifest_text,
-        report=preview,
-        dry_run=True,
-        init_mode=True,
-    )
-    _update_from_manifest(
-        target_root=paths.target_root,
-        manifest=manifest,
-        selected_tools=effective_tools,
-        ui_language=locale,
-        report=preview,
-        dry_run=True,
-    )
-    if preview.statuses("conflict"):
-        _print_report(
-            report=preview,
-            locale=locale,
-            title=_msg(locale, "update_title"),
-            target_root=paths.target_root,
-            profile=adopted_profile,
-            selected_tools=effective_tools,
-            mode="adoption",
-            detected_tools=detected_tools,
-            context_profile_version=_display_context_profile_version(adopted_context_profile_version),
-            context_layout=adopted_layout,
-        )
-        print(_msg(locale, "update_conflicts"))
-        return 1
-
-    manifest_text = dump_manifest(manifest)
-    _apply_regular_file(
-        target_root=paths.target_root,
-        path=manifest_path,
-        content=manifest_text,
-        report=report,
-        dry_run=False,
-        init_mode=True,
-    )
-    _update_from_manifest(
-        target_root=paths.target_root,
-        manifest=manifest,
-        selected_tools=effective_tools,
-        ui_language=locale,
-        report=report,
-        dry_run=False,
-    )
-    _print_report(
-        report=report,
-        locale=locale,
-        title=_msg(locale, "update_title"),
-        target_root=paths.target_root,
-        profile=adopted_profile,
-        selected_tools=effective_tools,
-        mode="adoption",
-        detected_tools=detected_tools,
-        context_profile_version=_display_context_profile_version(adopted_context_profile_version),
-        context_layout=adopted_layout,
-    )
+    # Preview first: one conflict stops the adoption before any file is written.
+    report = run(preview=True)
+    if not report.statuses("conflict"):
+        report = run(preview=False)
+    show(report)
     if report.statuses("conflict"):
         print(_msg(locale, "update_conflicts"))
         return 1
@@ -938,18 +912,17 @@ def run_migrate_context(*, target: Path | None, dry_run: bool) -> int:
     return 0 if not report.statuses("conflict") else 1
 
 
+CONFLICT_REASON_KEYS = {
+    DETAIL_CONFLICT_MIGRATION: "conflict_reason_migration",
+    DETAIL_CONFLICT_ARCHIVE: "conflict_reason_archive",
+    DETAIL_CONFLICT_PROPOSAL: "conflict_reason_proposal",
+    DETAIL_CONFLICT_EXISTING: "conflict_reason_existing",
+    DETAIL_CONFLICT_LOCAL: "conflict_reason_local",
+}
+
+
 def _conflict_reason(locale: str, detail: str) -> str:
-    if detail == DETAIL_CONFLICT_MIGRATION:
-        return _msg(locale, "conflict_reason_migration")
-    if detail == DETAIL_CONFLICT_ARCHIVE:
-        return _msg(locale, "conflict_reason_archive")
-    if detail == DETAIL_CONFLICT_PROPOSAL:
-        return _msg(locale, "conflict_reason_proposal")
-    if detail == DETAIL_CONFLICT_EXISTING:
-        return _msg(locale, "conflict_reason_existing")
-    if detail == DETAIL_CONFLICT_LOCAL:
-        return _msg(locale, "conflict_reason_local")
-    return _msg(locale, "conflict_reason_generic")
+    return _msg(locale, CONFLICT_REASON_KEYS.get(detail, "conflict_reason_generic"))
 
 
 def _update_from_manifest(
@@ -1043,7 +1016,7 @@ def _update_from_manifest(
     manifest_text = dump_manifest(updated_manifest)
     _apply_regular_file(
         target_root=target_root,
-        path=target_root / ".forge/forge-install.yaml",
+        path=target_root / INSTALL_MANIFEST_PATH,
         content=manifest_text,
         report=report,
         dry_run=dry_run,
@@ -1237,7 +1210,7 @@ def _apply_regular_file(
         if init_mode:
             report.add("conflict", rel_path, DETAIL_CONFLICT_EXISTING)
             return True
-        if rel_path == ".forge/forge.config.yaml" and _looks_like_legacy_forge_config(existing):
+        if rel_path == CONFIG_PATH and _looks_like_legacy_forge_config(existing):
             backup_path = _next_legacy_config_backup_path(target_root)
             backup_rel = to_manifest_path(target_root, backup_path)
             report.add_note(
@@ -1252,7 +1225,7 @@ def _apply_regular_file(
             path.write_text(content, encoding="utf-8")
             report.add("updated", rel_path, DETAIL_LEGACY_CONFIG_MIGRATION)
             return False
-        if rel_path == ".forge/forge-install.yaml":
+        if rel_path == INSTALL_MANIFEST_PATH:
             if dry_run:
                 report.add("updated", rel_path, DETAIL_INSTALL_MANIFEST)
                 return False
@@ -1260,15 +1233,24 @@ def _apply_regular_file(
             path.write_text(content, encoding="utf-8")
             report.add("updated", rel_path, DETAIL_INSTALL_MANIFEST)
             return False
+        locally_edited = expected_hash is None or sha256_text(existing) != expected_hash
+        if locally_edited and rel_path in USER_EDITABLE_MANAGED_PATHS:
+            # The manifest keeps the hash of the default, not of the edit. Recording the
+            # edit would make the next update treat it as pristine and overwrite it.
+            report.add("skipped", rel_path, USER_EDITABLE_MANAGED_PATHS[rel_path])
+            if rel_path == CONFIG_PATH:
+                missing = _missing_config_entries(existing, content)
+                if missing:
+                    report.add_note(
+                        f"{rel_path}: your edits were kept. Defaults not in your file: {', '.join(missing)}. "
+                        "Add the ones you want by hand."
+                    )
+            return False
         if expected_hash is None:
             report.override_hash(rel_path, sha256_text(existing))
             report.add("skipped", rel_path, DETAIL_LEGACY_PRESERVED)
             return False
-        if sha256_text(existing) != expected_hash:
-            if rel_path == ".forge/workspace.yaml":
-                report.override_hash(rel_path, sha256_text(existing))
-                report.add("skipped", rel_path, DETAIL_WORKSPACE_PRESERVED)
-                return False
+        if locally_edited:
             report.add("conflict", rel_path, DETAIL_CONFLICT_LOCAL)
             return True
         if dry_run:
@@ -1289,6 +1271,51 @@ def _apply_regular_file(
     return False
 
 
+def _config_entries(text: str) -> list[str]:
+    """List config entries as dotted paths; list items become `path: item`.
+
+    Covers only the subset Forge renders: nested keys, block lists, and comments.
+    """
+
+    entries: list[str] = []
+    parents: list[tuple[int, str]] = []
+    for line in text.splitlines():
+        stripped = line.strip()
+        if not stripped or stripped.startswith("#"):
+            continue
+        indent = len(line) - len(line.lstrip())
+        if stripped.startswith("- "):
+            # YAML also allows list items at the same indent as their key.
+            while parents and parents[-1][0] > indent:
+                parents.pop()
+            item = stripped[2:].split(" #", 1)[0].strip().strip("\"'")
+            entries.append(f"{'.'.join(key for _, key in parents)}: {item}")
+            continue
+        while parents and parents[-1][0] >= indent:
+            parents.pop()
+        parents.append((indent, stripped.split(":", 1)[0]))
+        entries.append(".".join(key for _, key in parents))
+    return entries
+
+
+def _missing_config_entries(existing: str, default: str) -> list[str]:
+    """Return default keys and policy items absent from a user-edited config.
+
+    A missing section is reported once, without its children. Only `policy` lists
+    are compared: other lists, such as `tools.adapters`, are the user's selection.
+    """
+
+    present = set(_config_entries(existing))
+    missing: list[str] = []
+    for entry in _config_entries(default):
+        if entry in present or (": " in entry and not entry.startswith("policy.")):
+            continue
+        if any(entry.startswith((f"{parent}.", f"{parent}: ")) for parent in missing):
+            continue
+        missing.append(entry)
+    return missing
+
+
 def _ensure_local_only_dirs(target_root: Path, report: OperationReport, dry_run: bool) -> None:
     for rel in (".forge/temp", ".forge/cache", ".forge/context-patches"):
         path = target_root / rel
@@ -1300,6 +1327,30 @@ def _ensure_local_only_dirs(target_root: Path, report: OperationReport, dry_run:
             continue
         path.mkdir(parents=True, exist_ok=True)
         report.add("created", rel, "directory")
+
+
+def _with_archive_user_paths(target_root: Path, manifest: ForgeInstallManifest) -> ForgeInstallManifest:
+    """Mark existing context archives as user-owned in a current-layout manifest."""
+
+    include_legacy_archive = any(
+        (target_root / rel_path).exists() for rel_path in LEGACY_ARCHIVE_USER_OWNED_PATHS
+    )
+    include_deprecated_runtime_archive = any(
+        (target_root / rel_path).exists() for rel_path in DEPRECATED_RUNTIME_ARCHIVE_USER_OWNED_PATHS
+    )
+    if manifest.context_profile_version == CONTEXT_PROFILE_VERSION_CURRENT and (
+        include_legacy_archive or include_deprecated_runtime_archive
+    ):
+        return replace(
+            manifest,
+            user_owned_paths=build_user_owned_paths(
+                profile=manifest.profile,
+                context_profile_version=manifest.context_profile_version,
+                include_legacy_archive=include_legacy_archive,
+                include_deprecated_runtime_archive=include_deprecated_runtime_archive,
+            ),
+        )
+    return manifest
 
 
 def _manifest_for_target(
@@ -1324,25 +1375,7 @@ def _manifest_for_target(
         managed_file_hashes=managed_hashes,
         installed_at=installed_at,
     )
-    include_legacy_archive = any(
-        (target_root / rel_path).exists() for rel_path in LEGACY_ARCHIVE_USER_OWNED_PATHS
-    )
-    include_deprecated_runtime_archive = any(
-        (target_root / rel_path).exists() for rel_path in DEPRECATED_RUNTIME_ARCHIVE_USER_OWNED_PATHS
-    )
-    if context_profile_version == CONTEXT_PROFILE_VERSION_CURRENT and (
-        include_legacy_archive or include_deprecated_runtime_archive
-    ):
-        return replace(
-            manifest,
-            user_owned_paths=build_user_owned_paths(
-                profile=profile,
-                context_profile_version=context_profile_version,
-                include_legacy_archive=include_legacy_archive,
-                include_deprecated_runtime_archive=include_deprecated_runtime_archive,
-            ),
-        )
-    return manifest
+    return _with_archive_user_paths(target_root, manifest)
 
 
 def _manifest_from_current_runtime(
@@ -1363,7 +1396,7 @@ def _manifest_from_current_runtime(
     for rel_path in desired_files:
         if not _is_managed_file(rel_path, profile, selected_tools):
             continue
-        if rel_path in REGULAR_MANAGED_HASH_EXCLUDES:
+        if rel_path in REGULAR_MANAGED_HASH_EXCLUDES or rel_path in USER_EDITABLE_MANAGED_PATHS:
             continue
         path = target_root / rel_path
         if path.exists():
@@ -1374,25 +1407,7 @@ def _manifest_from_current_runtime(
         selected_tools=selected_tools,
         managed_file_hashes=managed_hashes,
     )
-    include_legacy_archive = any(
-        (target_root / rel_path).exists() for rel_path in LEGACY_ARCHIVE_USER_OWNED_PATHS
-    )
-    include_deprecated_runtime_archive = any(
-        (target_root / rel_path).exists() for rel_path in DEPRECATED_RUNTIME_ARCHIVE_USER_OWNED_PATHS
-    )
-    if context_profile_version == CONTEXT_PROFILE_VERSION_CURRENT and (
-        include_legacy_archive or include_deprecated_runtime_archive
-    ):
-        return replace(
-            manifest,
-            user_owned_paths=build_user_owned_paths(
-                profile=profile,
-                context_profile_version=context_profile_version,
-                include_legacy_archive=include_legacy_archive,
-                include_deprecated_runtime_archive=include_deprecated_runtime_archive,
-            ),
-        )
-    return manifest
+    return _with_archive_user_paths(target_root, manifest)
 
 
 def _render_forge_config(
@@ -1988,7 +2003,7 @@ def _apply_migration_manifest(
     write_status: str,
 ) -> bool:
     del write_status
-    path = target_root / ".forge/forge-install.yaml"
+    path = target_root / INSTALL_MANIFEST_PATH
     rel_path = to_manifest_path(target_root, path)
     if path.exists():
         existing = path.read_text(encoding="utf-8")

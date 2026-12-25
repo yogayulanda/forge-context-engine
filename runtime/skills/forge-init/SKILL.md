@@ -4,7 +4,7 @@
 Create confirmed repository context and Forge config through bounded initialization.
 
 ## Load
-Read `.forge/forge.config.yaml` if present. Apply `run.interaction` and related final run config fields. Load `.forge/runtime/meta/conventions.md` and `.forge/runtime/meta/context-manifest.md` when present, then read `.forge/runtime/modes/init.md`.
+Read `.forge/forge.config.yaml` if present. Apply its `run.*` settings. Read `.forge/runtime/modes/init.md` and `.forge/runtime/meta/conventions-context.md`. Open `.forge/runtime/meta/conventions.md` only when the mode file leaves a rule unclear.
 
 ## Invocation
 Use when creating or refreshing the initial Forge repository context/config from repository evidence.

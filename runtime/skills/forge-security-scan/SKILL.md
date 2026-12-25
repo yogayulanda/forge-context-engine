@@ -4,7 +4,7 @@
 Scenario skill for a read-only security scan of a whole repository or module, using OWASP Top 10, API Security Top 10, ASVS 5.0, MASVS for mobile, and checks for AI-assisted attackers. Not for the changes on one branch; use forge-review for those.
 
 ## Load
-Read `.forge/forge.config.yaml` first. Apply `run.interaction` and related final run config fields. Read `.forge/adapter.md`, then `.forge/runtime/modes/security-scan.md` as scenario guidance. Load files under `.forge/runtime/meta/security/` one at a time, only when the current step needs them.
+Read `.forge/forge.config.yaml` first. Apply its `run.*` settings. Read `.forge/adapter.md`, then `.forge/runtime/modes/security-scan.md` as scenario guidance. Load files under `.forge/runtime/meta/security/` one at a time, only when the current step needs them.
 
 ## Invocation
 Use when the user asks to scan or audit existing code for vulnerabilities across a repository, service, or module.

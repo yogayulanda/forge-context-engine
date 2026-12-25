@@ -13,17 +13,14 @@ updated: 2026-06-04
 # Mode: Ask
 
 ## include
-- `layers/<related>`
-- `systems/<related>`
-- active `.forge/context/*.md` entries labeled `inferred`
+- `.forge/context/00-index.md`, then only the files its read paths name for this task
 
 ## on_demand
 - `.forge/context/14-decisions-assumptions-and-constraints.md`, `.forge/context/99-open-questions.md`
 - Current code/docs/config only when the answer needs scoped verification
 
 ## exclude
-- `systems/<unrelated>`
-- `layers/<unrelated>`
+- `.forge/context` files unrelated to the task
 
 ## token_budget
 3000

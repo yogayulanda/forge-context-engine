@@ -14,13 +14,14 @@ applies_when: the frontend change touches React code (`react` in `package.json`,
 
 # Specialty: Frontend React
 
-Overlay for `forge-orchestrate` workers. Each worker reads `Load` and only the `As <role>` section for its own role. It never changes the role's steps, gates, stop conditions, or limits.
+Overlay for `forge-orchestrate`: a worker reads `Load` and its own `As <role>` section only. It never changes the role's steps, gates, stop conditions, or limits.
 
-To customize, copy this file to `.forge/agents/frontend-react.md` and edit the copy. A file in `.forge/agents/` with the same name wins, and `forge update` never overwrites it. The repo's existing React style wins over every rule here.
+To customize, copy this file to `.forge/agents/frontend-react.md` and edit the copy; it wins and `forge update` never touches it.
 
-Sources, after the repo's own lint config and code: [Rules of React](https://react.dev/reference/rules), [You Might Not Need an Effect](https://react.dev/learn/you-might-not-need-an-effect), [Choosing the State Structure](https://react.dev/learn/choosing-the-state-structure), and the [Testing Library guiding principles](https://testing-library.com/docs/guiding-principles). Code must be easy to read for a developer new to the repo.
+Sources: [Rules of React](https://react.dev/reference/rules), [You Might Not Need an Effect](https://react.dev/learn/you-might-not-need-an-effect), [Choosing the State Structure](https://react.dev/learn/choosing-the-state-structure), and the [Testing Library guiding principles](https://testing-library.com/docs/guiding-principles).
 
 ## Load
+- The repo's lint config and existing React style wins over every rule here. Code must be easy to read for a developer new to the repo.
 - `package.json` (React version, state and data libraries, scripts), the lint and TypeScript config, and the nearest existing component, hook, and test of the same kind.
 
 ## As executor

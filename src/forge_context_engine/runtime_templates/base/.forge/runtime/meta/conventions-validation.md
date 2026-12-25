@@ -22,36 +22,29 @@ Load this file when the task involves validation reporting, test expectations, r
 
 Validation reporting must never imply success without evidence.
 
-### Canonical Operational Statuses
-
-| Mode | Allowed statuses |
-|---|---|
-| Execute | `SUCCESS`, `PARTIAL_SUCCESS`, `BLOCKED`, `BLOCKED_BY_ENVIRONMENT`, `NOT_VALIDATED` |
-| Review | `APPROVED`, `NEEDS_CHANGES`, `BLOCKED`, `PARTIAL_REVIEW` |
-| Implementation | `NEEDS_CONFIRMATION`, `NEEDS_HUMAN_APPROVAL`, `READY_FOR_PARTIAL_EXECUTION`, `READY_FOR_EXECUTION` |
-
 ### Status Meanings
 
-Execute:
-- `SUCCESS`: approved scope completed and reliable validation evidence exists.
-- `PARTIAL_SUCCESS`: implementation completed partially, or implementation finished but validation is incomplete.
-- `BLOCKED`: contract, approval, runtime behavior, ownership, security, or other non-environment prerequisites are unresolved.
-- `BLOCKED_BY_ENVIRONMENT`: required runtime/tooling/infra is unavailable.
-- `NOT_VALIDATED`: code changed, but no reliable validation executed.
+The mode file owns its status list. Use its exact lowercase values.
 
-Review:
-- `APPROVED`: sufficient implementation and validation evidence; no blocking findings.
-- `NEEDS_CHANGES`: implementation, test, or documentation changes required before approval.
-- `BLOCKED`: required contract/runtime evidence is missing.
-- `PARTIAL_REVIEW`: review covered only part of the changed scope.
+| Mode | Status | Use when |
+|---|---|---|
+| `execute` | `success` | Approved scope is complete and reliable validation evidence exists |
+| `execute` | `partial_success` | Work or validation is incomplete |
+| `execute` | `blocked` | A contract, approval, ownership, security, or runtime-behavior question is open |
+| `execute` | `blocked_by_environment` | A required tool, runtime, or service is unavailable |
+| `execute` | `not_validated` | Code changed but no reliable validation ran |
+| `review` | `accept` | Implementation and validation evidence are sufficient; no blocking finding |
+| `review` | `request_changes` | Code, tests, or docs must change first |
+| `review` | `needs_more_validation` | Evidence is missing or covers only part of the change |
+| `review` | `blocked` | A required decision, contract, or runtime fact is missing |
+| `implementation` | `ecp_ready` | Every value `execute` needs is concrete |
+| `implementation` | `blocked_by_decision`, `needs_more_evidence`, `needs_plan_approval` | A human decision, repository evidence, or plan approval is missing |
 
 ### Prerequisite Checks
 
 Before running validation or tests, check required prerequisites for the attempted command: language/runtime tools (`go`, `node`), formatters (`gofmt`), package managers (`npm`, `pnpm`, `yarn`), dependency/codegen/protobuf tools, Docker/compose, and explicitly required broker/database/test infra.
 
-- Missing tooling or infra is `BLOCKED_BY_ENVIRONMENT`; it is not an implementation failure.
-- Contract, schema, runtime behavior, approval, or ownership gaps are `BLOCKED`; they are not environment failures.
-- Code changes without reliable validation are `NOT_VALIDATED`, even if implementation work appears complete.
+Missing tooling is `blocked_by_environment`, not an implementation failure and not `blocked`.
 
 ### Validation Section Structure
 
@@ -62,7 +55,7 @@ Validation sections must separate:
 - What could not run.
 - What remains unvalidated.
 
-Manual actions must be explicit and operational, e.g. `Jalankan go test ./... setelah Go toolchain tersedia`, `Validasi Kafka integration membutuhkan broker aktif`, or `Replay/DLQ flow belum tervalidasi manual`.
+Name the exact manual action, for example `Run go test ./... after installing Go`, `Kafka integration needs a running broker`, or `Replay/DLQ flow not validated`.
 
 ### Validation Scope Grouping
 
@@ -73,14 +66,6 @@ Validation reporting must separate automated checks, manual validation, infra-de
 Runtime-sensitive testing must explicitly address retryable failures, non-retryable failures, DLQ expectations, duplicate/idempotent replay, and partial replay when relevant.
 
 Validation reports must surface unvalidated risk areas and must not imply full validation, production readiness, or complete coverage without evidence.
-
-### Ownership Boundaries
-
-- Execute performs scoped validation for the implemented scope.
-- Review evaluates correctness, risk, and whether implementation/validation evidence supports the claimed status.
-- Review performs a small per-task Context Impact Check and may propose a reviewable context patch when durable repository knowledge changes.
-- Verify-context evaluates curated context health and reviewable patch quality; it is not a general code-review or testing mode.
-- Deeper test planning is a validation activity inside execute/review workflows, not a core lifecycle mode.
 
 ---
 

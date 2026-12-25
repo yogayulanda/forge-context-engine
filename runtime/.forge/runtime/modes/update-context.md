@@ -39,7 +39,7 @@ Audit the current repository state and safely refresh active curated context und
 ## default workflow
 1. Read `.forge/forge.config.yaml`.
 2. Apply `run.interaction` and related final run config fields.
-3. Read `.forge/runtime/meta/conventions.md`.
+3. Read `.forge/runtime/meta/conventions-context.md`.
 4. Use `.forge/runtime/meta/context-manifest.md` only as a routing and layout aid.
 5. Read this mode file and `.forge/context/00-index.md` if present.
 6. Detect the active context layout from the manifest, index, and current `.forge/context/` files.

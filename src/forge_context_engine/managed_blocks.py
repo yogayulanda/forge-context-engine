@@ -2,29 +2,8 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
-
-
 START_MARKER = "<!-- BEGIN FORGE MANAGED BLOCK -->"
 END_MARKER = "<!-- END FORGE MANAGED BLOCK -->"
-
-
-@dataclass(frozen=True)
-class ManagedBlockTarget:
-    """Describes a file that may host a Forge-managed block in Batch B."""
-
-    path: str
-    label: str
-
-
-MANAGED_BLOCK_TARGETS = (
-    ManagedBlockTarget(path="AGENTS.md", label="AGENTS-compatible entrypoint"),
-    ManagedBlockTarget(path="CLAUDE.md", label="Claude entrypoint"),
-    ManagedBlockTarget(
-        path=".github/copilot-instructions.md",
-        label="GitHub Copilot instructions",
-    ),
-)
 
 
 def wrap_managed_block(content: str) -> str:

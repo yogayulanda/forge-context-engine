@@ -1242,12 +1242,7 @@ def _bullet_if(condition: bool, text: str) -> str | None:
     return f"- {text}"
 
 
-def _base_evidence_paths(facts: RepoFacts) -> list[str]:
-    return _compose_paths(
-        [item.path for item in facts.readme_evidence],
-        [item.path for item in facts.manifest_evidence],
-        [item.path for item in facts.structure_evidence],
-    )
+
 
 
 def _compose_paths(*path_groups: list[str]) -> list[str]:

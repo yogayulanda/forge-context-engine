@@ -14,9 +14,9 @@ applies_when: always for the tester; for the reviewer when a test report exists
 
 # Specialty: Testing
 
-Overlay for `forge-orchestrate` workers. Each worker reads `Load` and only the `As <role>` section for its own role. It never changes the role's steps, gates, stop conditions, or limits.
+Overlay for `forge-orchestrate`: a worker reads `Load` and its own `As <role>` section only. It never changes the role's steps, gates, stop conditions, or limits.
 
-To customize, copy this file to `.forge/agents/testing.md` and edit the copy. A file in `.forge/agents/` with the same name wins, and `forge update` never overwrites it. Fill in the `Team settings` below in your copy.
+To customize, copy this file to `.forge/agents/testing.md` and edit the copy; it wins and `forge update` never touches it. Fill in the `Team settings` there.
 
 ## Team settings
 - Unit test command: `<from the repo, for example make test>`
@@ -29,7 +29,7 @@ To customize, copy this file to `.forge/agents/testing.md` and edit the copy. A 
 When a value is still a `<placeholder>`, find it in the Makefile, package scripts, or CI config and cite where you found it. If it is not there, report it as missing.
 
 ## Load
-- `.forge/context` layer `testing` files.
+- `.forge/context/11-testing-and-quality.md`.
 - The existing integration/e2e tests closest to the changed entry point, as the pattern to copy.
 
 ## As tester
