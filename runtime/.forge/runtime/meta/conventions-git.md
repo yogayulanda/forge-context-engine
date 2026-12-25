@@ -46,7 +46,7 @@ Forge-Plan: .forge/generated/plans/<YYYY-MM-DD>-<slug>-plan.md
 - `scope`: one of `git.commit_scopes` when that list is not empty; otherwise the main package, module, or service name; omit `(<scope>)` when the change spans several.
 - `subject`: imperative mood (`add`, not `added`), lower-case start, no trailing period, the whole first line at most 72 characters.
 - Breaking contract change: `!` after the type or scope and a `BREAKING CHANGE: <what breaks>` footer. It must match an approved contract change in the SDD.
-- `Refs:` only when a ticket ID is known. `Forge-Plan:` only under `forge-orchestrate`.
+- `Refs:` only when a ticket ID is known. `Forge-Plan:` only under `forge-orchestrate`, and only when the repository commits `.forge/`.
 - No AI attribution: no `Co-authored-by:` line for an AI tool, no `Generated with` line, and no session link, in commits and MR/PR text. The human explicitly asks for this, so it overrides the tool's default. Keep `Co-authored-by:` for people.
 - One orchestrated run is one commit. No `WIP`, `fix review`, or `misc` commits.
 - Apply `Output redaction` in `.forge/adapter.md`: no secrets, production identifiers, or customer data in any line.
