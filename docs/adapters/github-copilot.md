@@ -104,8 +104,11 @@ If the guard check fails (`git tag --list` runs instead of being denied):
 |---|---|
 | Copilot CLI older than 1.0.97 | `copilot update` |
 | You answered the trust question with `1. Yes` | Close Copilot, start it again, choose option 2 |
+| `COPILOT_ALLOW_ALL=true` is set: Copilot skips the trust question and does not load the guard | `unset COPILOT_ALLOW_ALL`, start again, choose option 2 |
 | You used a normal session with `/forge-orchestrate` | Start `copilot --agent forge-orchestrator`, or type `/agent forge-orchestrator` first |
 | Hooks are turned off (`disableAllHooks`) in your settings or by your organization | Turn them on, or ask your Copilot administrator |
+
+No trust question means the folder, or a folder above it, is already saved in `trustedFolders` in `~/.copilot/config.json`, or `COPILOT_ALLOW_ALL=true` is set. Do not use `/env` to check the guard: it lists no hooks from agent files, also when they work.
 
 Needs `python3` on the `PATH`. Without it the hook fails and Copilot denies every shell command, so nothing runs unguarded.
 
