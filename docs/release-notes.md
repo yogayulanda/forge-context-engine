@@ -22,6 +22,7 @@ Batched execution from real usage (go-core internal release, 2026-10): per-works
 
 Fixed:
 
+- `.github/skills/*/SKILL.md` now starts with the `name` and `description` frontmatter that Copilot requires.
 - `forge update` no longer stops with a conflict when a wrapper (`AGENTS.md`, `CLAUDE.md`, `.github/copilot-instructions.md`) has user content outside the Forge-managed block; only the block is refreshed, as specified.
 - Adopting a previous-generation Forge wrapper without managed-block markers now archives and replaces it instead of appending a second copy, so the next `forge update` stays conflict-free.
 - `scripts/validate_forge_cli.py` realigned with the current CLI: version read from `version.py`, v2 numbered context, `.forge/runtime/` paths, `codex,copilot` default tools, `.github/skills/`, and replace semantics for `--tools`.
