@@ -143,7 +143,8 @@ class OrchestrateContractTests(unittest.TestCase):
 
     def test_workers_register_git_guard_and_guard_ships(self) -> None:
         for role in ROLES:
-            self.assertIn("forge_git_guard.py\" worker", self.templates[f".claude/agents/{role}.md"])
+            guard_role = "read_only" if role == "forge-reviewer" else "worker"
+            self.assertIn(f"forge_git_guard.py\" {guard_role}\n", self.templates[f".claude/agents/{role}.md"], role)
         files = _files(("codex",))
         self.assertIn(".forge/runtime/hooks/forge_git_guard.py", files)
         self.assertIn(".forge/runtime/meta/git-guard-rules.json", files)

@@ -15,6 +15,8 @@ Added (proposed, `specs/orchestrate.md`):
 - Resume in place for `forge-orchestrate`: after a lost session, re-invoking with the run's ECP continues on the feature branch when the branch, the changed paths, and the orchestration report match; otherwise the dirty-tree stop applies. Test and review always re-run before publish.
 - `forge-orchestrate` preflight: a host that is not Claude Code should enforce git guard role `orchestrator` from `.forge/runtime/meta/git-guard-rules.json`; when the orchestrator cannot confirm it, the report `Note` says `orchestrator git guard not confirmed` (advisory, not a stop). The SDD path is `.forge/generated/plans/YYYY-MM-DD-<slug>-plan.md` with a `plan` mode status in planner, mode, and spec.
 
+- `forge-orchestrate` git guard: new `read_only` role in `.forge/runtime/meta/git-guard-rules.json` for the reviewer. It blocks everything `worker` blocks plus index and repository changes (`git add`, `rm`, `mv`, `fetch`, `pull`, `branch`, and more) and MR/PR create or merge. The step 7 tree check stays.
+
 Added security scan guidance:
 
 - `forge-security-scan` scenario skill: read-only scan of existing code against 246 OWASP ASVS 5.0 requirements (levels 1 and 2). It is not a core mode.

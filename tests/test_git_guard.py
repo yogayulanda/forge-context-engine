@@ -123,9 +123,31 @@ class GitGuardTests(unittest.TestCase):
             code, _ = self.run_guard(command, "worker")
             self.assertEqual(code, 0, command)
 
+    def test_read_only_blocks_everything_worker_blocks(self) -> None:
+        worker = RULES["roles"]["worker"]
+        read_only = RULES["roles"]["read_only"]
+        self.assertLessEqual(set(worker["blocked_git"]), set(read_only["blocked_git"]))
+        for sub in ("add", "rm", "mv", "restore", "stash", "cherry-pick", "revert", "am", "apply", "clean", "branch",
+                    "worktree", "pull", "fetch", "init", "clone", "submodule", "update-ref", "gc", "prune"):
+            self.assertIn(sub, read_only["blocked_git"], sub)
+
+    def test_read_only_blocks_index_and_repo_changes(self) -> None:
+        for command in ("git add -A", "git rm x", "git mv a b", "git fetch origin", "git pull", "git branch -D x",
+                        "git -C . add x", "git diff && git add x", "bash -c 'git fetch'", "git commit -m x",
+                        "gh pr create --draft", "glab mr create", "gh pr merge 5"):
+            code, err = self.run_guard(command, "read_only")
+            self.assertEqual(code, 2, command)
+            self.assertIn("Forge git guard", err)
+
+    def test_read_only_allows_reads(self) -> None:
+        for command in ("git diff", "git diff --stat main...HEAD", "git log -5 --oneline", "git status --porcelain",
+                        "git show HEAD", "git --no-pager diff", "go test ./... 2>&1"):
+            code, _ = self.run_guard(command, "read_only")
+            self.assertEqual(code, 0, command)
+
     def test_decisions_match_rules_file(self) -> None:
         _git(self.repo, "checkout", "-q", "-b", "forge/x")
-        pattern_samples = {"gh pr merge 5", "glab mr merge 12"}
+        pattern_samples = {"gh pr merge 5", "glab mr merge 12", "gh pr create --draft", "glab mr create --draft"}
         for role, role_rules in RULES["roles"].items():
             for sub in role_rules["blocked_git"]:
                 code, err = self.run_guard(f"git {sub} x", role)

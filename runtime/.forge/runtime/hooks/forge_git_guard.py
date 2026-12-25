@@ -9,6 +9,7 @@ so other hosts can enforce the same rules for non-Claude workers.
 Usage (hook command):
   python3 -B "$CLAUDE_PROJECT_DIR/.forge/runtime/hooks/forge_git_guard.py" orchestrator
   python3 -B "$CLAUDE_PROJECT_DIR/.forge/runtime/hooks/forge_git_guard.py" worker
+  python3 -B "$CLAUDE_PROJECT_DIR/.forge/runtime/hooks/forge_git_guard.py" read_only
 """
 
 from __future__ import annotations
