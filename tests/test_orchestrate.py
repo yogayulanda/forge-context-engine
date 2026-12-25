@@ -318,7 +318,7 @@ class OrchestrateContractTests(unittest.TestCase):
             self.assertIn(status, step2)
 
 
-SPECIALTIES = ("backend", "backend-go", "frontend", "mobile", "infrastructure", "security", "tech-lead", "testing")
+SPECIALTIES = ("backend", "backend-go", "frontend", "frontend-react", "mobile", "mobile-react-native", "infrastructure", "security", "tech-lead", "testing")
 
 
 class OrchestrateSpecialtyTests(unittest.TestCase):
@@ -649,6 +649,11 @@ class GitConventionsTests(unittest.TestCase):
         self.assertIn("3a. Branch name: after Gate 1 passes", self.templates[MODE])
         self.assertIn("`git branch -m <new name>`", self.templates[MODE])
         self.assertIn("default `{type}/{ticket}-{slug}`", self.templates[self.PATH])
+
+    def test_dependency_change_needs_human_confirmation(self) -> None:
+        for config in (self.templates[".forge/forge.config.yaml"], _files(("codex",))[".forge/forge.config.yaml"]):
+            self.assertIn("    - dependency_change", config.split("require_human_confirmation_for:", 1)[1].split("\n\n", 1)[0])
+        self.assertIn("List it as a `dependency_change`", self.templates[".forge/runtime/agents/forge-planner.md"])
 
     def test_adapter_writing_style_section(self) -> None:
         adapter = self.templates[".forge/adapter.md"]

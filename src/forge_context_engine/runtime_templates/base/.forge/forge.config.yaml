@@ -45,6 +45,7 @@ policy:
     - external_contract_change
     - security_boundary_change
     - migration_change
+    - dependency_change
 
 team:
   context_update_flow: reviewable_patch

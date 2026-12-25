@@ -14,7 +14,7 @@ updated: 2026-06-05
 
 # Context System Conventions
 
-Rules for **managing the context system itself**. Not product engineering principles (→ `01-core/principles.md`).
+Rules for **managing the context system itself**. Not product engineering principles (→ the active service/workspace profile files under `.forge/context/`).
 
 ## File Meta
 
@@ -78,7 +78,7 @@ review_by: YYYY-MM-DD  # optional
 
 ## Core Loading Baseline
 
-Start from `.forge/adapter.md`, then the requested mode or relevant compatibility/scenario guidance. Load only the relevant `00-meta/*` and `01-core/*` entries needed to execute that request safely. Modes **never** re-list core — delta only.
+Start from `.forge/adapter.md`, then the requested mode or relevant compatibility/scenario guidance. Load only the relevant `.forge/runtime/meta/*` guidance and active `.forge/context/*.md` profile files needed to execute that request safely. Modes never re-list core; they describe deltas only.
 
 ## Workspace vs Service Boundary
 
@@ -121,16 +121,16 @@ Every `modes/*.md` file MUST expose exactly these Markdown sections after the ti
 
 `token_budget` MUST contain only a decimal integer such as `4000`, `8000`, or `12000`; labels such as `medium` or `medium-high` are invalid. Treat the number as an operating range for scoped loading, not a blind cap.
 
-Mode files are machine-resolvable context loading deltas and the authority for mode-specific execution behavior. They MUST NOT re-list `00-meta/*` or `01-core/*` unless explicitly needed, contain domain knowledge, or duplicate `conventions.md`.
+Mode files are machine-resolvable context loading deltas and the authority for mode-specific execution behavior. They MUST NOT re-list `.forge/runtime/meta/*` or active profile core files unless explicitly needed, contain domain knowledge, or duplicate `conventions.md`.
 
 ## Mode Invocation
 
 - Modes are loading deltas on top of always-loaded core.
 - Read `.forge/forge.config.yaml` before mode execution and apply `run.interaction`.
 - Mode files are authoritative for mode-specific execution behavior.
-- Visible core modes are limited to `init`, `ask`, `plan`, `implementation`, `execute`, `review`, and `verify-context`.
-- `init` owns confirmed repo context/config creation; `ask` owns evidence-aware understanding; `plan` owns Quick Plan or SDD; `implementation` owns ECP generation; `execute` owns approved ECP application; `review` owns executed-result review; `verify-context` owns context health/freshness only.
-- Keep mode responsibilities distinct: ask does not plan or mutate; plan does not emit executable patches; implementation does not modify code; execute does not redesign; review does not modify code by default; verify-context does not validate plan/ECP/code/MR readiness.
+- Visible core modes are limited to `init`, `ask`, `plan`, `implementation`, `execute`, `review`, `verify-context`, and `update-context`.
+- `init` owns confirmed repo context/config creation; `ask` owns evidence-aware understanding; `plan` owns Quick Plan or SDD; `implementation` owns ECP generation; `execute` owns approved ECP application; `review` owns executed-result review; `verify-context` owns context health/freshness only; `update-context` owns active curated context refresh.
+- Keep mode responsibilities distinct: ask does not plan or mutate; plan does not emit executable patches; implementation does not modify code; execute does not redesign; review does not modify code by default; verify-context does not validate plan/ECP/code/MR readiness; update-context does not modify application code or runtime-managed files outside `.forge/context`.
 - Test placement is convention-sensitive; validation is handled inside execute/review or as a workflow activity, not as a core lifecycle mode.
 - Start from `.forge/adapter.md`, then load only the requested mode contract; bring in `conventions.md` and scoped convention files only when the task needs their rules.
 - Load only context required by the task; do not broad-load `.forge/context` by default.
@@ -151,6 +151,8 @@ Tool adapters such as `CLAUDE.md`, `AGENTS.md`, and `adapters/<tool>/` are invoc
 See `conventions-validation.md` for full validation status vocabulary, prerequisite checks, and section structure.
 
 Summary: Validation reporting must never imply success without evidence. Execute performs scoped validation for changed work; review checks validation evidence and gaps. Deeper test strategy is a validation activity rather than a core lifecycle mode.
+
+Fresh CLI init seeds v2 numbered service/workspace context profiles by default. Older pre-v2 layouts remain compatibility inputs for targeted migration/update flows. When humans explicitly run `forge migrate-context`, Forge writes numbered v2 files into `.forge/context/`, archives legacy-v1 paths under `.forge/context-archive/legacy-v1/`, and updates the manifest to context profile version 2. Mixed and empty-or-unknown layouts remain conservative no-op paths that require manual review.
 
 ## Artifact Lifecycle Semantics
 
@@ -206,7 +208,7 @@ Context maintenance cadence:
 - `Context Quality Audit` is a larger milestone/release/manual check for stale, noisy, missing, or low-quality context.
 - Do not turn every task into a full context quality audit.
 
-`review` should use a structured `Context Impact` section to determine whether a durable context update is needed. When an update is needed, propose a reviewable `.forge/context-patches/...` patch instead of mutating `.forge/context` directly. `verify-context` may validate curated context health and reviewable patch quality, but it must not accept patches automatically.
+`review` should use a structured `Context Impact` section to determine whether a durable context update is needed. When an update is needed, propose a reviewable `.forge/context-patches/...` patch instead of mutating `.forge/context` directly. `verify-context` may validate curated context health and reviewable patch quality, but it must not accept patches automatically. `update-context` is the explicit direct-refresh workflow for active curated context only; it must stay scoped to `.forge/context` and preserve the runtime/generated/archive boundaries above.
 
 When artifact persistence is mentioned in mode output or docs, keep it concise. Prefer wording such as:
 - `Artifact Persistence: Not saved by default.`
@@ -251,7 +253,7 @@ Proposed defaults never become confirmed facts without human confirmation.
 1. AI does not self-promote status — **propose only**.
 2. AI does not present `inferred`/`assumption` as fact.
 3. On encountering `unknown`, AI classifies it as `blocking`, `proposed-default`, or `informational`; guessing confirmed facts is forbidden.
-4. New inferences go to `knowledge/inferred.md` or `generated/`, never to `source: human` files.
+4. New inferences stay labeled in active `.forge/context/*.md` work or reviewable `.forge/context-patches/` artifacts; never promote them into `source: human` files without confirmation.
 5. Without `evidence`, max status is `assumption`.
 6. AI does not fabricate architecture, APIs, services, databases, integrations, ownership, or business rules.
 7. Treat legacy AI artifacts (`.ai/`, `.claude/`, `AGENTS.md`, etc.) as **reference**, not source-of-truth. Repo code wins on conflict.
@@ -285,7 +287,7 @@ Use `confidence: high` only when the claim is directly and deterministically ver
 assumption ──(evidence)──► inferred ──(human confirmation)──► confirmed
 ```
 
-Promotion to `confirmed` requires entry in `knowledge/confirmations.md`.
+Promotion to `confirmed` requires human confirmation recorded in the relevant active `.forge/context/*.md` entry.
 
 ## Lifecycle & Staleness
 
@@ -304,9 +306,9 @@ Promotion to `confirmed` requires entry in `knowledge/confirmations.md`.
 
 - One fact, one home.
 - Shared context referenced via `id`, **never copied**.
-- `systems/*` does not copy `01-core/` or `layers/*` standards.
-- `modes/*` does not list `00-meta/*` or `01-core/*`.
-- Domain/scope facts live in `01-core/product.md`. `systems/<name>/system.md` references — does not re-list — them.
+- `systems/*` does not copy generated profile summaries or `layers/*` standards.
+- `modes/*` does not list `.forge/runtime/meta/*` or active profile core files.
+- Domain/scope facts live in the active service/workspace profile files under `.forge/context/`. Supporting files reference them rather than re-listing them.
 - When the same list appears in two files, the file closer to the canonical home keeps it; the other becomes a reference by `id`.
 
 ## Ownership Rule
@@ -355,7 +357,7 @@ When initializing on a repo that already has AI/context artifacts (`.ai/`, `.cla
 - Repository code always wins on conflict.
 - Conflicts go to `knowledge/unknowns.md`.
 - Useful legacy content is re-expressed in correct zones with proper `status` + `evidence`.
-- Never copy legacy content verbatim into `01-core/`/`layers/`/`systems/` without re-validating against code.
+- Never copy legacy content verbatim into active `.forge/context/` files, `layers/`, or `systems/` without re-validating against code.
 
 ## Unknown Classification
 

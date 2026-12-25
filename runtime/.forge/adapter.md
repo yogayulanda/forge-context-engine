@@ -31,7 +31,8 @@ Thin adapter contract for target-repository entrypoints such as `AGENTS.md`, `CL
 Use only these active core modes:
 
 ```text
-init -> ask -> plan -> implementation -> execute -> review -> verify-context
+init -> ask -> plan -> implementation -> execute -> review
+verify-context | update-context
 ```
 
 - `plan` creates a reviewable plan or SDD and does not edit code.
@@ -45,6 +46,7 @@ init -> ask -> plan -> implementation -> execute -> review -> verify-context
 - `review` is read-only by default; fixes require a separately approved execution flow. Under `forge-orchestrate`, review findings are the fix scope for at most 2 fix rounds.
 - `orchestrate` sequences worker agents through `plan -> implementation -> execute -> review` for one request and stops at a pushed feature branch and MR/PR. See `.forge/runtime/modes/orchestrate.md`.
 - `verify-context` checks `.forge/context` health only.
+- `update-context` refreshes active curated context under `.forge/context/` only.
 
 `security-scan` is scenario guidance for a read-only scan of existing code, not a core mode. See `.forge/runtime/modes/security-scan.md`.
 

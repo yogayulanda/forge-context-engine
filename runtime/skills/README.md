@@ -34,6 +34,7 @@ Skills are not:
 | `review` | `forge-review` |
 | `ai-readiness` | `forge-ai-readiness` |
 | `verify-context` | `forge-verify-context` |
+| `update-context` | `forge-update-context` |
 | `orchestrate` | `forge-orchestrate` |
 
 `forge-security-scan` is scenario guidance for a read-only security scan of existing code. It is not a core mode.
