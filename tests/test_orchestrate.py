@@ -701,6 +701,8 @@ class CopilotOrchestrateTests(unittest.TestCase):
         agent = _files(("copilot",))[".github/agents/forge-orchestrator.agent.md"]
         self.assertLess(agent.index("run `git tag --list`"), agent.index("orchestrate.md"))
         self.assertIn("disable-model-invocation: true", agent)
+        for fix in ("1.0.97", "copilot update", "Yes, and remember this folder for future sessions"):
+            self.assertIn(fix, agent)
         guard = ROOT / "runtime/.forge/runtime/hooks/forge_git_guard.py"
         payload = {"hook_event_name": "PreToolUse", "tool_name": "Bash", "tool_input": {"command": "git tag --list"}, "cwd": str(ROOT)}
         result = subprocess.run([sys.executable, "-B", str(guard), "orchestrator"], input=json.dumps(payload), capture_output=True, text=True)

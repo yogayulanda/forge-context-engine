@@ -61,7 +61,7 @@ Run one request through `plan -> implementation -> execute -> test -> review` by
 - The tester uses the `worker` role too.
 - `read_only` role (registered in `.claude/agents/forge-reviewer.md`): everything `worker` blocks, plus `git add`, `rm`, `mv`, `cherry-pick`, `revert`, `am`, `apply`, `branch`, `worktree`, `pull`, `fetch`, `init`, `clone`, `submodule`, `update-ref`, `gc`, `prune`, and MR/PR create or merge commands. `git diff`, `log`, `status`, and `show` stay allowed. The step 7 tree check stays as a second layer.
 - `orchestrator` role (registered by the human in `.claude/settings.json`): blocks pushes to `main`, `master`, or the remote default branch, force pushes, tag pushes, branch deletes (including `:<ref>`), `git tag`, `git merge`, and MR/PR merge commands.
-- GitHub Copilot CLI: each `.github/agents/forge-*.agent.md` registers the guard for its own role. Copilot loads these hooks only in a trusted folder, so the `forge-orchestrator` agent tests the guard first with `git tag --list`; that one block is expected.
+- GitHub Copilot CLI: each `.github/agents/forge-*.agent.md` registers the guard for its own role. Copilot loads these hooks only from version 1.0.97, and only in a folder saved as trusted (`Yes, and remember this folder`, not `Yes`), so the `forge-orchestrator` agent tests the guard first with `git tag --list`; that one block is expected.
 - Any other blocked command is a stop condition; report the guard message.
 
 ## worker dispatch

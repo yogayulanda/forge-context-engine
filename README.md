@@ -92,7 +92,7 @@ One command takes a request to a pull request that is ready for human review:
 | Tool | Start it with |
 |---|---|
 | Claude Code | `/forge-orchestrate add a status filter to GET /history` |
-| Copilot CLI | `copilot --agent forge-orchestrator`, then type the request |
+| Copilot CLI 1.0.97 or newer | `copilot --agent forge-orchestrator`, choose "Yes, and remember this folder" when asked about trust, then type the request |
 
 A short request is enough. The planner turns it into a brief first: goal, scope, evidence from the code, risks, and how to check the result. For "remove dead code", for example, it must prove that each item is unused before the item goes into the plan.
 

@@ -37,6 +37,7 @@ Fixed and tightened before the first real-repository trial:
 - The orchestrator passes the request word for word. The planner writes a `Request brief` first, using `.forge/runtime/agents/request-types.md` (feature, bugfix, dead-code, refactor, performance, dependency, other).
 - Fixed: with `--tools copilot`, the Copilot entry file told Copilot to read `AGENTS.md`, which that install does not create. It now points only to `.forge/adapter.md`.
 - Requests that do not name Forge or a mode now follow the workflow too: `Plain requests` in `.forge/adapter.md` maps them to a mode, and all entry files point to it.
+- Copilot git guard: the guide said to trust the folder, but the plain `Yes` answer does not load hooks from agent files. The guide, and the message shown when the guard check fails, now name the right option and the minimum version, 1.0.97.
 - `forge init` ends with the next step: fill `.forge/context` with `forge-init`.
 
 Added security scan guidance:

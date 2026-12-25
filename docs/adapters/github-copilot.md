@@ -77,8 +77,8 @@ The same prompt should produce different answers in different repositories only 
 
 `forge init --tools copilot` (or `forge update --tools copilot`) installs five custom agents in `.github/agents/`: `forge-orchestrator` and the workers `forge-planner`, `forge-executor`, `forge-tester`, and `forge-reviewer`.
 
-1. Start Copilot in the repository root and accept the question that asks whether you trust the folder.
-2. Start the orchestrator with your request:
+1. Check the version with `copilot --version`. It must be 1.0.97 or newer; run `copilot update` when it is older.
+2. Start the orchestrator in the repository root. When Copilot asks whether you trust the folder, choose **2. Yes, and remember this folder for future sessions**. Option 1 (`Yes`) does not load the git guard. Then type your request:
 
    ```bash
    copilot --agent forge-orchestrator
@@ -98,11 +98,20 @@ Why the agent and not only the `/forge-orchestrate` skill: the git guard hook si
 | planner, executor, tester | also `git commit`, every `git push`, `reset`, `checkout`, `stash`, and similar |
 | reviewer | also `git add`, `fetch`, `pull`, and `gh pr create`; it has no edit tool |
 
+If the guard check fails (`git tag --list` runs instead of being denied):
+
+| Cause | Fix |
+|---|---|
+| Copilot CLI older than 1.0.97 | `copilot update` |
+| You answered the trust question with `1. Yes` | Close Copilot, start it again, choose option 2 |
+| You used a normal session with `/forge-orchestrate` | Start `copilot --agent forge-orchestrator`, or type `/agent forge-orchestrator` first |
+| Hooks are turned off (`disableAllHooks`) in your settings or by your organization | Turn them on, or ask your Copilot administrator |
+
 Needs `python3` on the `PATH`. Without it the hook fails and Copilot denies every shell command, so nothing runs unguarded.
 
 Do not start it with `--allow-all-tools` in a repository that matters: the guard covers git commands only, and Copilot's own approval prompt covers the rest.
 
-What was tested: Copilot CLI 1.0.129 on Linux with a scripted stand-in for the model. All five agents load, each role's guard blocks what the table says, and the reviewer has no edit tool. Not tested yet: a full run with a real Copilot model, Windows PowerShell, and Copilot in VS Code.
+What was tested: Copilot CLI 1.0.106, 1.0.122, and 1.0.129 on Linux with a scripted stand-in for the model. All five agents load, each role's guard blocks what the table says, and the reviewer has no edit tool. Not tested yet: a full run with a real Copilot model, Windows PowerShell, and Copilot in VS Code.
 
 Copilot has no turn limit per worker, unlike `maxTurns` in Claude Code. To cap the cost of a run, use Copilot's `--max-ai-credits`.
 
