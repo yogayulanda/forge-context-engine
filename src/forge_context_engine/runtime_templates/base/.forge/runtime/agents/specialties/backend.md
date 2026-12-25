@@ -55,7 +55,7 @@ To customize, copy this file to `.forge/agents/backend.md` and edit the copy. A 
 - Create one HTTP or gRPC client per dependency at startup, with timeouts set, and inject it. Never create a client per request.
 - A new server, consumer, or worker shuts down gracefully: stop taking new work, finish in-flight work within a bounded timeout, then close connections.
 - Keep existing function signatures that other packages call; add a new function or an options field instead, unless the SDD approves the break.
-- Put a constant or helper in the package that uses it, near its first use. One shared by several packages goes in the domain package that owns the concept. Never add `utils`, `helpers`, `common`, or `constants` packages or files.
+- Put a constant or helper in the package that uses it, near its first use or in that package's own `const.go`. One shared by several packages goes in the domain package that owns the concept (`transaction.StatusSuccess`); a cross-cutting one goes in a small package named by its purpose (`requestid.Header`). A value that differs per environment or that operations may change (timeouts, limits, URLs) is config, not a constant. Never add a global `utils`, `helpers`, `common`, or `constants` package.
 - Write table-driven unit tests next to the code: success path, validation failure, dependency failure.
 - Fake or mock only what crosses the process boundary: external providers, queues, clock, random. Test repository code against a real database through the repo's integration-test setup when it has one. Never mock the code under test.
 - Run the repo's formatter, linter, and unit tests for the changed packages before reporting.
@@ -72,5 +72,5 @@ To customize, copy this file to `.forge/agents/backend.md` and edit the copy. A 
 - Observability: errors are logged once with enough context to trace a request. A new path that drops the correlation ID is MAJOR.
 - Breaking change: an unapproved change to a contract, schema, or signature other packages call is MAJOR. A migration without rollback, or one that drops or renames in the same release as the code change, is MAJOR.
 - Runtime: a client created per request or a new server or consumer without graceful shutdown is MAJOR.
-- Structure: a new `utils`, `helpers`, `common`, or `constants` package or file, or a mock of internal code, is MINOR.
+- Structure: a new global `utils`, `helpers`, `common`, or `constants` package, or a mock of internal code, is MINOR. A per-environment value hardcoded as a constant is MAJOR.
 - Tests: assert behavior, not implementation; cover at least one failure path.
