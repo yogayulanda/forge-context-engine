@@ -25,7 +25,7 @@ class ResumeInPlaceFailurePathTests(unittest.TestCase):
         self.cases = (ROOT / "validation-cases/orchestrate-gates.md").read_text(encoding="utf-8")
 
     def _step(self, mode: str) -> str:
-        return mode.split("1a. Resume in place:", 1)[1].split("\n2. ", 1)[0]
+        return mode.split("1a. Resume in place:", 1)[1].split("\n1b. ", 1)[0]
 
     def test_ResumeRefused_WhenAnyConditionFails_AllConditionsAreConjunctive(self) -> None:
         for name, mode in self.modes.items():
