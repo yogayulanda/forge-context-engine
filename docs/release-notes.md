@@ -37,7 +37,7 @@ Fixed and tightened before the first real-repository trial:
 - The orchestrator passes the request word for word. The planner writes a `Request brief` first, using `.forge/runtime/agents/request-types.md` (feature, bugfix, dead-code, refactor, performance, dependency, other).
 - Fixed: with `--tools copilot`, the Copilot entry file told Copilot to read `AGENTS.md`, which that install does not create. It now points only to `.forge/adapter.md`.
 - Requests that do not name Forge or a mode now follow the workflow too: `Plain requests` in `.forge/adapter.md` maps them to a mode, and all entry files point to it.
-- `forge-orchestrate` on Copilot: the orchestrator, planner, and reviewer can no longer change code. The orchestrator agent has no edit tool, and the hook denies edits outside `.forge/generated/` and `.forge/temp/`.
+- `forge-orchestrate` on Copilot: the orchestrator, planner, and reviewer can no longer change code. The hook denies their edits outside `.forge/generated/` and `.forge/temp/`.
 - Copilot git guard: the check also works when the model adds `2>&1` or `-l`; before, that left the guard off. `forge_git_guard.py doctor` names one cause and one fix when the check fails.
 - `forge-orchestrate` with uncommitted changes recommends one action (a separate commit, or a stash) and continues after `ok`, instead of only stopping.
 - `forge-orchestrate` can review uncommitted changes and fix the findings you name, for example `fix 1 and 3`, without a commit, branch, or plan first. Your changes stay uncommitted (`done_uncommitted`).
