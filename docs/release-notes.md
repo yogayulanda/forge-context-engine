@@ -21,6 +21,9 @@ Added (proposed, `specs/orchestrate.md`):
 - Default branch pattern is `{type}/{ticket}-{slug}` (for example `feature/PAY-123-add-transfer-limit`). The planner records `Ticket` and `Change type` in the SDD, and the orchestrator renames the local branch after Gate 1 when they change the name.
 - `Writing style` in `.forge/adapter.md`: English artifacts written for a junior developer, chat in `ui.language`, no filler phrases.
 - `backend` overlay: correlation ID propagation, API shape, expand-contract migrations with rollback, one client per dependency, graceful shutdown, minimal non-breaking changes, no `utils`/`constants` dumps, fake only external boundaries. `backend-go` overlay: official Go sources and priority order, domain package layout, clear names and doc comments, short functions.
+- New language overlays `frontend-react` (Rules of React, effects only for external systems, minimal state, stable keys, Testing Library queries) and `mobile-react-native` (list rendering, secure token storage, HTTPS and deep link rules, accessibility, both platforms), for executor and reviewer.
+- `dependency_change` added to `policy.require_human_confirmation_for`: an SDD that adds or upgrades a dependency stops at Gate 1 for a human under `forge-orchestrate`. Existing installs add the line to their own config.
+- `runtime/` synced with the shipped base template, with a test that fails on future drift.
 
 Added security scan guidance:
 
