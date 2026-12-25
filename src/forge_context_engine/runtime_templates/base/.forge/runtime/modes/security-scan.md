@@ -12,7 +12,7 @@ updated: 2026-12-25
 
 # Scenario Guidance: Security Scan
 
-`security-scan` is not a core lifecycle mode. Use this file only as scenario guidance for a read-only security scan of existing code in a whole repository or module. For the changes on one branch, use `review`.
+`security-scan` is not a core lifecycle mode. Use this file only as scenario guidance for a read-only security scan of existing code in a whole repository or module. For the changes on one branch, use `review`. For a whole repository, `forge-orchestrate` splits it into parts and runs this scan per part (`full security scan` in `orchestrate.md`).
 
 ## route through core modes
 - Use `ask` boundaries while scanning: read-only, evidence first, no code change.

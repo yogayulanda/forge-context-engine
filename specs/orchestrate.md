@@ -97,6 +97,8 @@ The orchestrator stops, does not commit or push, leaves changes uncommitted on t
 
 A review of uncommitted changes, and the fix of its findings, is a separate path (`uncommitted changes review` in the mode file). There the dirty tree is the input, so the dirty-tree and protected-branch stops do not apply. The human's reply that names the findings is Gate 1. The run ends with `done_uncommitted`: nothing is staged, committed, stashed, or pushed.
 
+A security scan of the whole repository is another separate path (`full security scan` in the mode file). The orchestrator splits the repository into parts, runs a read-only reviewer per part, confirms the findings with one more reviewer, and keeps an index so a lost session can continue. It changes no code. A reply that names findings starts one normal run that ends at one MR/PR; the next batch needs a new reply.
+
 ## 6a. Git guard
 
 Some stops are enforced by a script instead of the agent's judgment. `.forge/runtime/hooks/forge_git_guard.py` runs as a Claude Code `PreToolUse` hook on Bash and blocks with exit code 2:

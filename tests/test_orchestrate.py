@@ -799,6 +799,21 @@ class CopilotOrchestrateTests(unittest.TestCase):
             self.assertEqual(subprocess.run(ignored, cwd=target).returncode, 0, file)
             (target / file).unlink()
 
+    def test_full_security_scan_covers_everything_and_fixes_only_named_findings(self) -> None:
+        files = _files(("copilot",))
+        path = files[".forge/runtime/modes/orchestrate.md"].split("## full security scan\n")[1].split("\n## ")[0]
+        for term in (
+            "do not ask again between parts",
+            "Every source folder is in exactly one part or in the `Not scanned` list",
+            "`continue the security scan`",
+            "start it only on a new reply",
+            "never stage them",
+            "Never call the repository secure",
+        ):
+            self.assertIn(term, path)
+        self.assertIn("Full security scan:", files[".forge/runtime/agents/forge-reviewer.md"])
+        self.assertIn("full security scan", files[".forge/runtime/modes/security-scan.md"])
+
     def test_check_works_with_common_extras(self) -> None:
         target = self._install()
         for i, extra in enumerate(("git tag --list forge-guard 2>&1", "git tag -l forge-guard", "cd . && git tag --list 'forge-guard' | cat")):

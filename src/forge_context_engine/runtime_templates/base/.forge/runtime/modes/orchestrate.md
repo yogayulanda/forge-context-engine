@@ -147,6 +147,19 @@ Use this path instead of steps 1 to 10 when the human asks to review uncommitted
 5. Check: run a new tester and a new reviewer on the fix, with the review as the acceptance criteria. Use the limit of 2 fix rounds.
 6. End with status `done_uncommitted`. Leave everything uncommitted and never undo the human's own changes. Say which files the fix changed, what was tested, and that the human can commit now.
 
+## full security scan
+Use this path when the human asks for a security scan of the whole repository or several folders. The scan is read-only, so the dirty-tree and protected-branch stops do not apply and no branch is made. The human starts it once; do not ask again between parts.
+
+1. Preflight: ask the preflight of `.forge/runtime/modes/security-scan.md` once, in one message. With the answer, show the parts and how many worker runs they take, and start.
+2. Split: list the source folders with `git ls-files`, without vendored, generated, and build output. Make parts of one module each, at most about 40 source files; join small folders and split big ones. Order: login, permissions, and money first, then other entry points, then the rest. Add one last part, `repository-wide`: installed scan tools, dependencies, configuration, and CI files.
+3. Write the index `.forge/generated/reviews/YYYY-MM-DD-security-scan.md`: one row per part with folder, file count, status `todo`, `done`, or `failed`, and its report. Every source folder is in exactly one part or in the `Not scanned` list with a reason. Update it after every part. `continue the security scan` in a new session starts at the first part that is not `done`.
+4. Scan: run a new reviewer per part with its folder and `security-scan.md`, at most 3 at the same time when the host can, otherwise one by one. Save each returned text to `.forge/generated/reviews/YYYY-MM-DD-security-scan-<part>.md`. Retry a failed part once, then mark it `failed` and go on.
+5. Confirm: run one new reviewer on all part reports. It opens the code of every CRITICAL and MAJOR finding, drops what a middleware or caller in another part already prevents, joins duplicates, and numbers the rest. Save the result in the index.
+6. Reply: findings per severity, every CRITICAL and MAJOR finding with file and line, parts that failed or were not scanned, your recommended first batch, and one reply such as `fix 1 and 3`. Status `done_uncommitted`. Never call the repository secure.
+7. Fix: `fix 1 and 3` starts one normal run with exactly those findings as the request and ends at one MR/PR. That reply is Gate 1 when the SDD stays inside the named findings and needs no contract change, migration, dependency, secret, or design choice; otherwise ask at Gate 1. Recommend at most 5 related findings per batch. After the MR/PR, name the next batch, but start it only on a new reply. With uncommitted changes in the tree, continue at step 3 of `uncommitted changes review` instead.
+
+Scan reports describe how to attack the system: never stage them, and in the commit and MR/PR describe the fix, not the attack.
+
 ## stop conditions
 Stop immediately and report. Do not commit or push: leave changes uncommitted on the feature branch so the human can inspect or discard them. Stop when any of these happens:
 - Validation is red, or required validation cannot run (`blocked_by_environment`).

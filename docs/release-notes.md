@@ -44,6 +44,7 @@ Fixed and tightened before the first real-repository trial:
 - Copilot workers without a git guard no longer stop the run. Copilot loads hooks only for the orchestrator when VS Code already trusts the folder. The orchestrator now checks git state around every worker, and `doctor` explains the one-time fix.
 - Commits and MR/PRs carry no AI attribution such as `Co-authored-by: Copilot`. On Copilot, also run `copilot config includeCoAuthoredBy false` once.
 - `forge-orchestrate` adds no Forge files to the commit or MR/PR when the repository ignores `.forge/`.
+- `forge-orchestrate` can scan a whole repository for security problems: it splits the repository into parts, scans each with a fresh reviewer, confirms the findings, and fixes the ones you name in one MR/PR per batch.
 - Chat replies have a fixed short format: result, details, recommendation, and one next step with the exact text to reply. They follow the language the human writes in and avoid Forge terms. Full artifacts are saved and linked when they do not fit.
 - Fewer confirmations: one reply approves a low-risk Quick Plan and its execution; at most 3 questions (was 7), each with a recommendation, and `ok` accepts them all. High-risk changes keep both approvals.
 - `review` starts with a required risk check against `policy.high_risk_areas` and shows it in the report as `Risk Check`. Before, the rule was one line in a long list, so a change to authorization code could be reviewed without the security checklists. IDOR is now named, also for UUIDs.
