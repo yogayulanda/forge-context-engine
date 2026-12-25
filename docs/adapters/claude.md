@@ -66,7 +66,7 @@ Current code, docs, ADRs, and human confirmations win over adapter text.
 
 ## forge-orchestrate git guard
 
-Forge installs `.forge/runtime/hooks/forge_git_guard.py` (Python standard library only). Worker subagents in `.claude/agents/` already register it with the `worker` role. To guard the orchestrator session as well, add this once to the target repository's `.claude/settings.json` (merge with existing content):
+Forge installs `.forge/runtime/hooks/forge_git_guard.py` (Python standard library only). Worker subagents in `.claude/agents/` already register it: planner, executor, and tester with the `worker` role, and the reviewer with the `read_only` role, which also blocks `git add`, `fetch`, `pull`, `branch`, and other commands that change the index or repository. To guard the orchestrator session as well, add this once to the target repository's `.claude/settings.json` (merge with existing content):
 
 ```json
 {

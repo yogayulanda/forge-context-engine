@@ -28,6 +28,41 @@
         "tag": "tagging is a human action",
         "merge": "merging is a human action"
       }
+    },
+    "read_only": {
+      "blocked_patterns": {
+        "\\b(gh\\s+pr|glab\\s+mr)\\s+(merge|create)\\b": "creating or merging an MR/PR is not a read-only action"
+      },
+      "blocked_git": {
+        "commit": "read-only workers must not run 'git commit'; reviewers only read",
+        "push": "read-only workers must not run 'git push'; reviewers only read",
+        "merge": "read-only workers must not run 'git merge'; reviewers only read",
+        "rebase": "read-only workers must not run 'git rebase'; reviewers only read",
+        "tag": "read-only workers must not run 'git tag'; reviewers only read",
+        "reset": "read-only workers must not run 'git reset'; reviewers only read",
+        "checkout": "read-only workers must not run 'git checkout'; reviewers only read",
+        "switch": "read-only workers must not run 'git switch'; reviewers only read",
+        "stash": "read-only workers must not run 'git stash'; reviewers only read",
+        "clean": "read-only workers must not run 'git clean'; reviewers only read",
+        "restore": "read-only workers must not run 'git restore'; reviewers only read",
+        "add": "read-only workers must not run 'git add'; reviewers only read",
+        "rm": "read-only workers must not run 'git rm'; reviewers only read",
+        "mv": "read-only workers must not run 'git mv'; reviewers only read",
+        "cherry-pick": "read-only workers must not run 'git cherry-pick'; reviewers only read",
+        "revert": "read-only workers must not run 'git revert'; reviewers only read",
+        "am": "read-only workers must not run 'git am'; reviewers only read",
+        "apply": "read-only workers must not run 'git apply'; reviewers only read",
+        "branch": "read-only workers must not run 'git branch'; reviewers only read",
+        "worktree": "read-only workers must not run 'git worktree'; reviewers only read",
+        "pull": "read-only workers must not run 'git pull'; reviewers only read",
+        "fetch": "read-only workers must not run 'git fetch'; reviewers only read",
+        "init": "read-only workers must not run 'git init'; reviewers only read",
+        "clone": "read-only workers must not run 'git clone'; reviewers only read",
+        "submodule": "read-only workers must not run 'git submodule'; reviewers only read",
+        "update-ref": "read-only workers must not run 'git update-ref'; reviewers only read",
+        "gc": "read-only workers must not run 'git gc'; reviewers only read",
+        "prune": "read-only workers must not run 'git prune'; reviewers only read"
+      }
     }
   }
 }
