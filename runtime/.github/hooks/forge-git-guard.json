@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "hooks": {
+    "PreToolUse": [
+      {
+        "type": "command",
+        "matcher": "Bash",
+        "bash": "g=\"$COPILOT_PROJECT_DIR/.forge/runtime/hooks/forge_git_guard.py\"; [ -f \"$g\" ] && command -v python3 >/dev/null || exit 0; python3 -B \"$g\" copilot",
+        "powershell": "$g = Join-Path $env:COPILOT_PROJECT_DIR '.forge/runtime/hooks/forge_git_guard.py'; if (-not (Test-Path $g) -or -not (Get-Command python -ErrorAction SilentlyContinue)) { exit 0 }; $input | python -B $g copilot; exit $LASTEXITCODE",
+        "timeoutSec": 20
+      }
+    ]
+  }
+}

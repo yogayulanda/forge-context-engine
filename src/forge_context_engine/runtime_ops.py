@@ -62,6 +62,7 @@ CLAUDE_GITIGNORE_PATH = ".claude/.gitignore"
 COPILOT_TEMPLATE_PATH = ".github/copilot-instructions.md"
 COPILOT_SKILLS_PREFIX = ".github/skills/"
 COPILOT_AGENTS_PREFIX = ".github/agents/"
+COPILOT_GUARD_HOOK_PATH = ".github/hooks/forge-git-guard.json"
 LEGACY_COPILOT_PROMPTS_PREFIX = ".github/prompts/"
 TEMPLATE_SKILLS_PREFIX = "skills/"
 CANONICAL_SKILLS_PREFIX = ".forge/skills/"
@@ -71,7 +72,7 @@ OPENCODE_SIGNAL_PATHS = (
     OPENCODE_CONFIG_PATH,
     OPENCODE_SKILLS_PREFIX.rstrip("/"),
 )
-OPTIONAL_TEMPLATE_PREFIXES = (CLAUDE_COMMANDS_PREFIX, CLAUDE_AGENTS_PREFIX, COPILOT_AGENTS_PREFIX, ".github/prompts/", TEMPLATE_SKILLS_PREFIX)
+OPTIONAL_TEMPLATE_PREFIXES = (CLAUDE_COMMANDS_PREFIX, CLAUDE_AGENTS_PREFIX, COPILOT_AGENTS_PREFIX, COPILOT_GUARD_HOOK_PATH, ".github/prompts/", TEMPLATE_SKILLS_PREFIX)
 LEGACY_CONTEXT_TEMPLATE_PREFIXES = (
     ".forge/context/01-core/",
     ".forge/context/knowledge/",
@@ -1089,6 +1090,7 @@ def _build_init_files(
         files.update({rel: content for rel, content in template_files.items() if rel.startswith((CLAUDE_COMMANDS_PREFIX, CLAUDE_AGENTS_PREFIX))})
     if "copilot" in selected_tools:
         files[COPILOT_TEMPLATE_PATH] = read_template("base", COPILOT_TEMPLATE_PATH)
+        files[COPILOT_GUARD_HOOK_PATH] = read_template("base", COPILOT_GUARD_HOOK_PATH)
         files.update({rel: content for rel, content in template_files.items() if rel.startswith(COPILOT_AGENTS_PREFIX)})
         files.update(
             {
@@ -2160,7 +2162,7 @@ def _is_managed_file(rel_path: str, profile: str, selected_tools: tuple[str, ...
         return "claude" in selected_tools
     if rel_path.startswith((CLAUDE_COMMANDS_PREFIX, CLAUDE_AGENTS_PREFIX)):
         return "claude" in selected_tools
-    if rel_path == COPILOT_TEMPLATE_PATH:
+    if rel_path in {COPILOT_TEMPLATE_PATH, COPILOT_GUARD_HOOK_PATH}:
         return "copilot" in selected_tools
     if rel_path.startswith((COPILOT_SKILLS_PREFIX, COPILOT_AGENTS_PREFIX)):
         return "copilot" in selected_tools

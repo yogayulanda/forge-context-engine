@@ -2,9 +2,9 @@ from __future__ import annotations
 
 import io
 import json
+import os
 import re
 import subprocess
-import sys
 import tempfile
 import unittest
 from contextlib import redirect_stdout
@@ -686,30 +686,64 @@ COPILOT_AGENTS = {
 
 
 class CopilotOrchestrateTests(unittest.TestCase):
-    def test_agents_ship_only_with_copilot_and_register_their_guard_role(self) -> None:
+    def _guard(self, target: Path, command: str, **payload: str) -> str | None:
+        """Run the installed hook the way Copilot CLI does; return the denial reason or None."""
+        hook = json.loads((target / ".github/hooks/forge-git-guard.json").read_text(encoding="utf-8"))["hooks"]["PreToolUse"][0]
+        body = {"hook_event_name": "PreToolUse", "tool_name": "Bash", "tool_input": {"command": command}, "cwd": str(target), **payload}
+        env = {**os.environ, "COPILOT_PROJECT_DIR": str(target)}
+        result = subprocess.run(["bash", "-c", hook["bash"]], input=json.dumps(body), env=env, capture_output=True, text=True)
+        if result.returncode == 0:
+            return None
+        self.assertEqual(result.returncode, 2, result.stderr)
+        return json.loads(result.stdout)["permissionDecisionReason"]
+
+    def _install(self) -> Path:
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        with redirect_stdout(io.StringIO()):
+            run_init(target=Path(tmp.name), profile="service", selected_tools=("copilot",), dry_run=False, assume_yes=True)
+        return Path(tmp.name)
+
+    def test_agents_and_hook_ship_only_with_copilot(self) -> None:
         files = _files(("copilot",))
-        for name, guard_role in COPILOT_AGENTS.items():
-            rel = f".github/agents/{name}.agent.md"
-            self.assertIn(f'forge_git_guard.py" {guard_role}\n', files[rel], name)
-            self.assertIn("$COPILOT_PROJECT_DIR", files[rel], name)
+        rels = [f".github/agents/{name}.agent.md" for name in COPILOT_AGENTS] + [".github/hooks/forge-git-guard.json"]
+        for rel in rels:
+            self.assertIn(rel, files)
             self.assertTrue(_is_managed_file(rel, "service", ("copilot",)))
             self.assertFalse(_is_managed_file(rel, "service", ("claude",)))
-        self.assertFalse(any(rel.startswith(".github/agents/") for rel in _files(("claude", "codex"))))
+        self.assertFalse(_is_managed_file(".github/hooks/team.json", "service", ("copilot",)))
+        self.assertFalse(set(rels) & set(_files(("claude", "codex"))))
         self.assertNotIn('"edit"', files[".github/agents/forge-reviewer.agent.md"])
 
-    def test_orchestrator_proves_the_guard_with_a_command_the_guard_blocks(self) -> None:
-        agent = _files(("copilot",))[".github/agents/forge-orchestrator.agent.md"]
-        self.assertLess(agent.index("run `git tag --list`"), agent.index("orchestrate.md"))
-        self.assertIn("disable-model-invocation: true", agent)
-        for fix in ("1.0.97", "copilot update", "Yes, and remember this folder for future sessions"):
-            self.assertIn(fix, agent)
-        guard = ROOT / "runtime/.forge/runtime/hooks/forge_git_guard.py"
-        payload = {"hook_event_name": "PreToolUse", "tool_name": "Bash", "tool_input": {"command": "git tag --list"}, "cwd": str(ROOT)}
-        result = subprocess.run([sys.executable, "-B", str(guard), "orchestrator"], input=json.dumps(payload), capture_output=True, text=True)
-        self.assertEqual(result.returncode, 2)
-        answer = json.loads(result.stdout)
-        self.assertEqual(answer["permissionDecision"], "deny")
-        self.assertIn("Blocked by Forge git guard", answer["permissionDecisionReason"])
+    def test_normal_copilot_session_is_not_restricted(self) -> None:
+        target = self._install()
+        for command in ("git tag --list", "git merge x", "git commit -m x", "echo git tag --list forge-guard"):
+            self.assertIsNone(self._guard(target, command, session_id="normal"), command)
+
+    def test_check_command_of_every_agent_turns_its_guard_on(self) -> None:
+        target = self._install()
+        files = _files(("copilot",))
+        blocked = {"orchestrator": "git merge x", "worker": "git commit -m x", "read_only": "git add -A"}
+        for name, role in COPILOT_AGENTS.items():
+            probe = re.search(r"`(git tag --list forge-guard[a-z-]*)`", files[f".github/agents/{name}.agent.md"])
+            assert probe is not None, name
+            self.assertIsNone(self._guard(target, blocked[role], session_id=name))
+            self.assertIn("Blocked by Forge git guard", self._guard(target, probe.group(1), session_id=name) or "", name)
+            self.assertIn("Blocked by Forge git guard", self._guard(target, blocked[role], session_id=name) or "", name)
+        self.assertIsNone(self._guard(target, "git commit -m x", session_id="forge-orchestrator"))
+        # A worker cannot switch to the wider orchestrator role later.
+        self._guard(target, "git tag --list forge-guard", session_id="forge-executor")
+        self.assertIsNotNone(self._guard(target, "git commit -m x", session_id="forge-executor"))
+
+    def test_worker_is_guarded_by_agent_type_without_a_check(self) -> None:
+        target = self._install()
+        self.assertIsNotNone(self._guard(target, "git commit -m x", session_id="s", agent_type="forge-executor"))
+        self.assertIsNone(self._guard(target, "git commit -m x", session_id="s", agent_type="my-own-agent"))
+
+    def test_missing_guard_file_lets_the_check_run_so_the_agent_stops(self) -> None:
+        target = self._install()
+        (target / ".forge/runtime/hooks/forge_git_guard.py").unlink()
+        self.assertIsNone(self._guard(target, "git tag --list forge-guard", session_id="s"))
 
     def test_update_keeps_the_users_own_copilot_agents(self) -> None:
         with tempfile.TemporaryDirectory() as tmp, redirect_stdout(io.StringIO()):
