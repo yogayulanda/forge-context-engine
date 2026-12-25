@@ -787,6 +787,18 @@ class CopilotOrchestrateTests(unittest.TestCase):
         for command in ('git commit -m "feat: x"', 'git commit -m "feat: x\n\nCo-authored-by: Dana <dana@example.test>"'):
             self.assertIsNone(self._guard(target, command, session_id="main"), command)
 
+    def test_repository_that_ignores_forge_gets_no_artifacts(self) -> None:
+        mode = _files(("copilot",))[".forge/runtime/modes/orchestrate.md"]
+        self.assertIn("When `git check-ignore -q .forge/adapter.md` exits 0", mode)
+        target = self._install()
+        subprocess.run(["git", "init", "-q"], cwd=target, check=True)
+        ignored = ["git", "check-ignore", "-q", ".forge/adapter.md"]
+        self.assertEqual(subprocess.run(ignored, cwd=target).returncode, 1)  # the default install commits .forge
+        for file in (".gitignore", ".git/info/exclude"):
+            (target / file).write_text(".forge/\n.github/\n", encoding="utf-8")
+            self.assertEqual(subprocess.run(ignored, cwd=target).returncode, 0, file)
+            (target / file).unlink()
+
     def test_check_works_with_common_extras(self) -> None:
         target = self._install()
         for i, extra in enumerate(("git tag --list forge-guard 2>&1", "git tag -l forge-guard", "cd . && git tag --list 'forge-guard' | cat")):
