@@ -307,7 +307,7 @@ Short rule:
 - Legacy config migration
   If update detects an older config shape, Forge backs up the old file as `.forge/forge.config.legacy.yaml` before writing the current managed config.
 - Managed file conflict
-  Forge stops instead of overwriting a locally modified managed file. Keep your edits, inspect the conflicting file, and decide whether to preserve or replace it.
+  Edits to `.forge/forge.config.yaml` and `.forge/workspace.yaml` are kept and do not stop the update. For any other locally modified managed file, Forge stops instead of overwriting it. Keep your edits, inspect the conflicting file, and decide whether to preserve or replace it.
 - Wrapper already exists
   Forge can adopt an existing Forge-like wrapper and avoid duplicating the managed block. Check the update report to confirm adoption.
 - `forge update --dry-run` still shows changes

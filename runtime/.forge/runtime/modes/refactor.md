@@ -21,19 +21,15 @@ updated: 2026-06-05
 - Use `review` to inspect behavior preservation, validation, and context impact.
 
 ## include
-- `layers/<related>`
-- `systems/<related>`
-- `knowledge/decisions/`
+- `.forge/context/00-index.md`, then only the files its read paths name for this task
 
 ## on_demand
-- active `.forge/context/*.md` entries labeled `inferred`
-- `knowledge/assumptions.md`
+- `.forge/context/14-decisions-assumptions-and-constraints.md`, `.forge/context/99-open-questions.md`
 - `.forge/generated/<relevant>`
 - Tests, coverage, contracts, and call sites needed to prove behavior preservation
 
 ## exclude
-- `systems/<unrelated>`
-- `layers/<unrelated>`
+- `.forge/context` files unrelated to the task
 
 ## token_budget
 7000

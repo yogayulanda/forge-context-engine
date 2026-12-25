@@ -22,17 +22,14 @@ updated: 2026-06-05
 - Use `review` to inspect the executed result and risk.
 
 ## include
-- `layers/<related>`
-- `systems/<affected>`
-- active `.forge/context/*.md` entries labeled `inferred`
+- `.forge/context/00-index.md`, then only the files its read paths name for this task
 
 ## on_demand
-- `knowledge/decisions/`, `knowledge/assumptions.md`, `knowledge/unknowns.md`
+- `.forge/context/14-decisions-assumptions-and-constraints.md`, `.forge/context/99-open-questions.md`
 - Logs, traces, metrics, configs, recent changes, contracts, migrations, and runbooks when relevant
 
 ## exclude
-- `systems/<unrelated>`
-- `layers/<unrelated>`
+- `.forge/context` files unrelated to the task
 
 ## token_budget
 6000

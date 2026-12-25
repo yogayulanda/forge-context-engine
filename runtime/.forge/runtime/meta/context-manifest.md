@@ -2,94 +2,35 @@
 id: meta.context-manifest
 title: Context Manifest
 type: meta
-status: unknown
+status: confirmed
 confidence: high
 source: human
-owner: unresolved
-updated: 2026-06-09
+evidence:
+  - { type: doc, ref: ../../adapter.md }
+owner: forge-context-engine
+updated: 2026-12-26
 ---
 
 # Context Manifest
 
-Index and routing map for the entire context system. Not a knowledge source.
+Routing map for Forge files. Use it only when you do not know which file to open. The load order lives in `.forge/adapter.md` `Bootstrap`.
 
-Fresh CLI init now seeds v2 numbered service/workspace context profiles by default. Older pre-v2 layouts may still appear in existing repositories. `forge update` does not migrate them automatically; `forge migrate-context --dry-run` previews direct migration, and `forge migrate-context` writes numbered v2 files into `.forge/context/`, archives legacy-v1 paths under `.forge/context-archive/legacy-v1/`, and updates the manifest to context profile version 2.
-
-## File Meta
-
-| Attribute | Value |
+| Need | File |
 |---|---|
-| Source of truth | File registry & loading rules |
-| AI writable | Yes — propose additions/removals, owner confirms |
-| Human confirmation | Required for tier/zone changes |
-| Populated | During Context Initialization |
+| Which context files fit a task | `.forge/context/00-index.md` |
+| What a mode loads, does, and returns | `.forge/runtime/modes/<mode>.md` |
+| Shared rules and the scoped convention index | `.forge/runtime/meta/conventions.md` |
+| Decisions, assumptions, constraints | `.forge/context/14-decisions-assumptions-and-constraints.md` |
+| Open questions | `.forge/context/99-open-questions.md` |
+| Repository terms | `.forge/context/98-glossary.md` |
+| Readiness factors, only for `ai-readiness` | `.forge/runtime/meta/ai-readiness-factors.md` |
+| Security checklists, one file at a time | `.forge/runtime/meta/security/README.md` |
+| Saved plans, ECPs, reports, reviews | `.forge/generated/` |
+| Proposed context changes | `.forge/context-patches/` |
 
-## Bootstrap Order
+Never loaded by default: `.forge/temp/`, `.forge/cache/`, `.forge/context-archive/`, `status: deprecated` files, all of `.forge/context` at once, or every linked workspace repository.
 
-1. `forge.config.yaml`
-2. `.forge/adapter.md`
-3. requested core mode or relevant compatibility/scenario guidance
-4. `.forge/runtime/meta/conventions.md` when task behavior, output shape, evidence handling, validation, or risk rules need it
-5. `.forge/runtime/meta/context-manifest.md` only as a routing index when navigation help is needed
+## Context Layouts
 
-## Daily Default Load
-
-- `forge.config.yaml`
-- `.forge/adapter.md`
-- requested mode file only
-
-## On-Demand Core
-
-- `.forge/runtime/meta/conventions.md`
-- `.forge/runtime/meta/glossary.md` *(if needed)*
-- relevant active `.forge/context/*.md` files for the current service/workspace profile
-- `.forge/runtime/meta/context-manifest.md` only when routing help is needed
-- `.forge/runtime/meta/ai-readiness-factors.md` only during `ai-readiness` audits (factor catalog and band→verdict map)
-- active `.forge/context/*.md` plus `00-index.md` during `update-context` and `verify-context` work, scoped to the area under review
-
-## Scoped Convention Files (On Demand)
-
-Load based on task type. Do not load all for every task.
-
-| File | Load when |
-|---|---|
-| `.forge/runtime/meta/conventions-evidence.md` | Evidence, drift, constraint extraction, table role classification |
-| `.forge/runtime/meta/conventions-validation.md` | Validation statuses, prerequisite checks, testing/review conventions |
-| `.forge/runtime/meta/conventions-risk.md` | Governance, risk levels, secret safety, approval-sensitive decisions |
-| `.forge/runtime/meta/conventions-language.md` | Language consistency, naming, reference stability, engineering style |
-| `.forge/runtime/meta/security/*` | `security-scan` scenario, or `review` of a security-sensitive change; one file at a time |
-
-## Selective (Per Mode)
-
-| Zone | Loaded by |
-|---|---|
-| related active `.forge/context/*.md` files | Mode + task intent on that area |
-| `.forge/context/14-decisions-assumptions-and-constraints.md`, `.forge/context/99-open-questions.md` | `plan`; on-demand in `ask`/`implementation`/`execute`/`review`/`ai-readiness`/`verify-context` |
-| active `.forge/context/*.md` entries with `status: inferred` or open questions | `ask`, `implementation`, `execute`; on-demand in `plan`/`review`/`ai-readiness`/`verify-context` |
-| `.forge/generated/*` | On-demand |
-| `.forge/context-patches/*` | Explicit reference, context impact, `ai-readiness`, or `verify-context` only |
-
-## Never Auto-Loaded
-
-- `temp/*` — ephemeral scratch, gitignored.
-- Files with `status: deprecated`.
-- All of `.forge/context` or all linked workspace repos by default.
-
-## Validation Rules
-
-- Every file has valid front-matter.
-- Every file registered in this manifest.
-- Every `id` unique.
-- `confirmed`/`inferred` must have `evidence`.
-- `source: human` files not written by AI.
-- `modes/*` files never list `.forge/runtime/meta/*` or profile core files directly unless explicitly needed (delta only).
-- Lifecycle artifacts are non-authoritative generated continuity helpers; artifact links never imply workflow, DAG, orchestration, agent memory, or execution-trigger semantics.
-- `run.interaction` is the controlling interaction setting and automation-safe behavior never implies orchestration, agents, CI/CD, deploy, triggers, or executors.
-
-## File Registry
-
-> Runtime template placeholder. Target repositories populate this during Context Initialization. Format: `path | id | type | status | owner`
-
-```
-TBD
-```
+- Current (v2): numbered files such as `.forge/context/02-architecture.md`.
+- Legacy (v1): no `00-index.md`. Pick the matching file by name under `.forge/context/`. `forge update` does not migrate it; preview with `forge migrate-context --dry-run`.

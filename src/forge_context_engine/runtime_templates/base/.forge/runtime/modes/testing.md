@@ -20,19 +20,15 @@ updated: 2026-06-05
 - Use `plan` when validation scope requires a new decision or broader strategy.
 
 ## include
-- `layers/testing`
-- `systems/<related>`
-- `knowledge/assumptions.md`
+- `.forge/context/11-testing-and-quality.md`
+- `.forge/context/00-index.md`, then only the files its read paths name for this task
 
 ## on_demand
-- `layers/<related>`
-- `knowledge/decisions/`
-- active `.forge/context/*.md` entries labeled `inferred`
+- `.forge/context/14-decisions-assumptions-and-constraints.md`, `.forge/context/99-open-questions.md`
 - `.forge/generated/<relevant>`
 
 ## exclude
-- `systems/<unrelated>`
-- `layers/<unrelated>`
+- `.forge/context` files unrelated to the task
 
 ## token_budget
 6000

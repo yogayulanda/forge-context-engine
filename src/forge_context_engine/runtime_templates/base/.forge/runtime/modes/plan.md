@@ -13,19 +13,14 @@ updated: 2026-10-15
 # Mode: Plan
 
 ## include
-- `knowledge/decisions/`
-- `knowledge/assumptions.md`
-- `knowledge/unknowns.md`
-- `layers/<related>`
+- `.forge/context/00-index.md`, then only the files its read paths name for this task
+- `.forge/context/14-decisions-assumptions-and-constraints.md`, `.forge/context/99-open-questions.md`
 
 ## on_demand
-- `systems/<related>`
-- active `.forge/context/*.md` entries labeled `inferred`
 - Contracts/events/data/API/runtime/security context when needed for risk or evidence
 
 ## exclude
-- `systems/<unrelated>`
-- `layers/<unrelated>`
+- `.forge/context` files unrelated to the task
 
 ## token_budget
 5000
@@ -55,7 +50,6 @@ Convert developer intent into a reviewable Quick Plan or SDD.
 - Default to chat output; save a plan artifact only when the user explicitly asks or approves persistence.
 - When saving, use `.forge/generated/plans/YYYY-MM-DD-<slug>-plan.md` and avoid overwriting an existing artifact without explicit approval.
 - Saved plans are working artifacts only; they are not approved by creation alone and are not durable context.
-- Do not edit code.
 
 ## outputs
 Quick Plan:
@@ -106,8 +100,6 @@ SDD:
 ## boundaries
 - Plan mode is read-only.
 - No files are edited, staged, committed, pushed, or applied in this mode.
-- This mode stops before implementation.
-- Do not edit code.
 - Do not produce ECP task instructions.
 - Do not treat the plan as approved. Human approval is required before `implementation`.
 - Use only the final plan status vocabulary above.

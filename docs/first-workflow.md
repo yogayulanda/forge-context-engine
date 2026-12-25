@@ -96,7 +96,7 @@ Expected `implementation` output:
 - validation commands
 - stop conditions
 
-If retry/DLQ contract, idempotency behavior, or runtime config is unclear, Forge should return `NEEDS_CONFIRMATION` instead of pretending the task is ready. A newly produced ECP has `status: proposed` until the human explicitly approves it.
+If retry/DLQ contract, idempotency behavior, or runtime config is unclear, Forge should return `blocked_by_decision` instead of pretending the task is ready. A newly produced ECP has `status: proposed` until the human explicitly approves it.
 
 `Do not edit files` is not required here either. Implementation mode is read-only by contract.
 
@@ -191,14 +191,14 @@ Expected `review` output:
 State after this step:
 
 ```text
-Reviewing -> Completed (if APPROVED)
+Reviewing -> Completed (if `accept`)
 ```
 
 Commit, push, MR/PR, merge, release, deploy, and production rollout remain outside Forge.
 
 ## After Review: Fix Loop
 
-If review returns `NEEDS_CHANGES`:
+If review returns `request_changes`:
 
 For `CRITICAL` or `MAJOR` findings:
 

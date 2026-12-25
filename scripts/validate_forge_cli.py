@@ -28,6 +28,7 @@ ENGINE_ONLY_MARKERS = (
 REQUIRED_META_FILES = (
     ".forge/runtime/meta/context-manifest.md",
     ".forge/runtime/meta/conventions.md",
+    ".forge/runtime/meta/conventions-context.md",
 )
 REQUIRED_MODE_FILES = (
     ".forge/runtime/modes/ask.md",
@@ -637,9 +638,10 @@ def case_template_hygiene() -> None:
     for rel in REQUIRED_META_FILES + REQUIRED_MODE_FILES:
         assert_exists(templates / "base" / rel)
     manifest = (templates / "base" / ".forge" / "runtime" / "meta" / "context-manifest.md").read_text(encoding="utf-8")
-    assert_contains(manifest, "## Daily Default Load")
-    assert_contains(manifest, ".forge/adapter.md")
-    assert_contains(manifest, "only as a routing index")
+    # The load order has one owner: the adapter. The manifest only routes.
+    assert_contains(manifest, "The load order lives in `.forge/adapter.md` `Bootstrap`")
+    adapter = (templates / "base" / ".forge" / "adapter.md").read_text(encoding="utf-8")
+    assert_contains(adapter, "## Bootstrap")
     forbidden = []
     for marker in ENGINE_ONLY_MARKERS:
         forbidden.extend(templates.rglob(marker))

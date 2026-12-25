@@ -23,8 +23,6 @@ updated: 2026-11-25
 
 ## exclude
 - Broad `.forge/context` loading in the orchestrator session; workers load their own scoped context.
-- `systems/<unrelated>`
-- `layers/<unrelated>`
 
 ## token_budget
 6000

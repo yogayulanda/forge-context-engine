@@ -101,7 +101,7 @@ During brownfield init, AI must scan code for **implicit constraints not obvious
 | Constraint nature | Destination |
 |---|---|
 | Global hard rule (compliance, platform-wide, regulatory) | `.forge/context/14-decisions-assumptions-and-constraints.md` |
-| Single-unit behavior | `systems/<name>/system.md` |
+| Business or data behavior of this service | `.forge/context/06-business-rules-and-flows.md` or `.forge/context/05-data-and-persistence.md` |
 | Weak inference (no clear ADR backing) | active `.forge/context/*.md` entries labeled `inferred` |
 | Unclear business intent | `.forge/context/99-open-questions.md` |
 
@@ -136,7 +136,7 @@ When extracting database tables during init, classify each by role:
 
 ### Mandatory Distinctions in Context
 
-When documenting tables in `architecture.md`, `system.md`, or `constraints.md`:
+When documenting tables in `.forge/context/05-data-and-persistence.md`:
 
 1. **Runtime write path** — tables written by application code during normal operations.
 2. **Transactional write path** — tables written together inside one transaction boundary. State the exact count and names.

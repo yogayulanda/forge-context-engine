@@ -25,6 +25,14 @@ Added (proposed, `specs/orchestrate.md`):
 - `dependency_change` added to `policy.require_human_confirmation_for`: an SDD that adds or upgrades a dependency stops at Gate 1 for a human under `forge-orchestrate`. Existing installs add the line to their own config.
 - `runtime/` synced with the shipped base template, with a test that fails on future drift.
 
+Fixed and tightened before the first real-repository trial:
+
+- `forge update` no longer stops when `.forge/forge.config.yaml` was edited. The edit is kept, other files are refreshed, and the report names missing default keys.
+- `forge update` no longer overwrites an edited `.forge/workspace.yaml` on the second run, or an edited config when adopting a runtime without a manifest. An install whose manifest already recorded the edited workspace hash can still lose it once: commit the file before updating.
+- Modes and overlays load real context files through `.forge/context/00-index.md`. They still pointed to `layers/`, `systems/`, and `knowledge/`, which `forge init` no longer creates.
+- One status vocabulary: `conventions-validation.md` uses the values the mode files define.
+- `conventions.md` is a short index again. Rules for writing `.forge/context` moved to `conventions-context.md`, loaded only by the modes that need it. Skills no longer load `conventions.md` on every request.
+
 Added security scan guidance:
 
 - `forge-security-scan` scenario skill: read-only scan of existing code against 246 OWASP ASVS 5.0 requirements (levels 1 and 2). It is not a core mode.

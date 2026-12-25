@@ -9,7 +9,7 @@ evidence: [{ type: doc, ref: ../../modes/orchestrate.md }]
 owner: forge-context-engine
 updated: 2026-11-10
 applies_to: [planner, executor, reviewer]
-applies_when: layer mobile is active and the change touches iOS, Android, or cross-platform app code
+applies_when: the change touches iOS, Android, or cross-platform app code
 ---
 
 # Specialty: Mobile
@@ -19,7 +19,7 @@ Overlay for `forge-orchestrate` workers. Each worker reads `Load` and only the `
 To customize, copy this file to `.forge/agents/mobile.md` and edit the copy. A file in `.forge/agents/` with the same name wins, and `forge update` never overwrites it. Put team-specific rules (libraries, error shapes, naming, test commands) in the copy, not here.
 
 ## Load
-- `.forge/context` layer `mobile` files.
+- `.forge/context` files the change touches: `02-architecture.md`, `04-interfaces-and-contracts.md`, `08-security-and-access.md`.
 - The nearest existing screen with similar navigation and data flow.
 - The API client and local storage modules used by that screen.
 

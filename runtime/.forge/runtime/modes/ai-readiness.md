@@ -13,7 +13,7 @@ updated: 2026-06-09
 # Mode: AI Readiness
 
 ## include
-- `.forge/runtime/meta/conventions.md`
+- `.forge/runtime/meta/conventions-context.md`
 - active `.forge/context/*.md` files relevant to the audit
 - `.forge/context/14-decisions-assumptions-and-constraints.md`
 - `.forge/context/99-open-questions.md`
@@ -27,7 +27,7 @@ updated: 2026-06-09
 - Current docs, manifests, representative source files, tests, build/validation entrypoints, config surfaces, and integration boundaries needed for the audit
 
 ## exclude
-- Unrelated systems/layers
+- `.forge/context` files unrelated to the audit
 - Broad full-repo dumps
 - Unrelated generated/vendor/cache output unless it is itself a readiness risk
 

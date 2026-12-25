@@ -29,7 +29,7 @@ To customize, copy this file to `.forge/agents/testing.md` and edit the copy. A 
 When a value is still a `<placeholder>`, find it in the Makefile, package scripts, or CI config and cite where you found it. If it is not there, report it as missing.
 
 ## Load
-- `.forge/context` layer `testing` files.
+- `.forge/context/11-testing-and-quality.md`.
 - The existing integration/e2e tests closest to the changed entry point, as the pattern to copy.
 
 ## As tester

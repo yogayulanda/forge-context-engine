@@ -13,23 +13,16 @@ updated: 2026-12-25
 # Mode: Review
 
 ## include
-- `layers/<related>`
-- `knowledge/decisions/`
+- Git diff / changed files
+- `.forge/context/00-index.md`, then only the files its read paths name for this task
 
 ## on_demand
-- Approved plan
-- ECP
-- Execution report
-- Git diff / changed files
-- Validation results
-- `systems/<related>`
-- active `.forge/context/*.md` entries labeled `inferred`
-- `knowledge/assumptions.md`
+- Approved plan, ECP, execution report, and validation results
+- `.forge/context/14-decisions-assumptions-and-constraints.md`, `.forge/context/99-open-questions.md`
 - `.forge/generated/<relevant>`
 
 ## exclude
-- `systems/<unrelated>`
-- `layers/<unrelated>`
+- `.forge/context` files unrelated to the task
 
 ## token_budget
 6000

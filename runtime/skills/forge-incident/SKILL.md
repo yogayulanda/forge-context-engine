@@ -4,7 +4,7 @@
 Scenario compatibility skill for incident, regression, or production-like symptom work.
 
 ## Load
-Read `.forge/forge.config.yaml` first. Apply `run.interaction` and related final run config fields. Load `.forge/runtime/meta/conventions.md`, use `.forge/runtime/meta/context-manifest.md` only as a routing index, then read `.forge/runtime/modes/incident.md` as scenario guidance.
+Read `.forge/forge.config.yaml` first. Apply its `run.*` settings. Read `.forge/runtime/modes/incident.md` as scenario guidance. Open `.forge/runtime/meta/conventions.md` only when the mode file leaves a rule unclear.
 
 ## Invocation
 Use only when the user asks for incident/regression diagnosis or an older prompt invokes `forge-incident`.

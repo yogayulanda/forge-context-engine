@@ -4,7 +4,7 @@
 Update active curated context under `.forge/context/` so it matches current repository evidence.
 
 ## Load
-Read `.forge/forge.config.yaml` first. Apply `run.interaction` and related final run config fields. Read `.forge/runtime/meta/conventions.md`, use `.forge/runtime/meta/context-manifest.md` only as a routing index, then read `.forge/runtime/modes/update-context.md`. Read `.forge/context/00-index.md` if present. Load only the active context files and repository evidence needed to confirm or correct current context.
+Read `.forge/forge.config.yaml` first. Apply its `run.*` settings. Read `.forge/runtime/modes/update-context.md` and `.forge/runtime/meta/conventions-context.md`. Read `.forge/context/00-index.md` if present. Load only the active context files and repository evidence needed to confirm or correct current context. Open `.forge/runtime/meta/conventions.md` only when the mode file leaves a rule unclear.
 
 ## Invocation
 Use when the user asks to resync stale Forge context, update active context from current code, refresh `.forge/context`, or simply invokes `/forge-update-context` or `Use forge-update-context skill.` No target file list, guardrail block, context structure explanation, or output-format explanation is required from the user. The skill must self-load config, conventions, manifest or index routing, and mode instructions.

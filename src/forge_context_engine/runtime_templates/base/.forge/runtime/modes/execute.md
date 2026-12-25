@@ -13,19 +13,15 @@ updated: 2026-10-15
 # Mode: Execute
 
 ## include
-- `layers/<related>`
-- `systems/<related>`
-- `knowledge/decisions/`
-- active `.forge/context/*.md` entries labeled `inferred`
+- Approved ECP
+- `.forge/context/00-index.md`, then only the files its read paths name for this task
 
 ## on_demand
-- Approved ECP
-- `knowledge/assumptions.md`
+- `.forge/context/14-decisions-assumptions-and-constraints.md`, `.forge/context/99-open-questions.md`
 - `.forge/generated/<relevant>`
 
 ## exclude
-- `systems/<unrelated>`
-- `layers/<unrelated>`
+- `.forge/context` files unrelated to the task
 
 ## token_budget
 8000

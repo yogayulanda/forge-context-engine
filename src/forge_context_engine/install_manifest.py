@@ -224,11 +224,6 @@ def parse_tools_args(raw: str | list[str] | tuple[str, ...] | None) -> tuple[str
     return normalize_tools(tokens)
 
 
-def parse_tools_arg(raw: str | None) -> tuple[str, ...]:
-    """Parse `--tools` into a canonical tool tuple."""
-
-    return parse_tools_args(raw)
-
 def build_managed_paths(profile: str, selected_tools: tuple[str, ...]) -> tuple[str, ...]:
     """Build manifest managed paths for the selected profile/tools."""
 

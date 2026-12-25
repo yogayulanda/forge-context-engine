@@ -35,15 +35,13 @@ init -> ask -> plan -> implementation -> execute -> review
 verify-context | update-context
 ```
 
-- `plan` creates a reviewable plan or SDD and does not edit code.
-- `plan` is read-only by definition; users do not need to append "Do not edit files" in normal usage.
+- `plan` creates a reviewable plan or SDD. `plan`, `implementation`, and `review` are read-only without the user saying so.
 - Gate 1 = human approval from `plan` to `implementation`. Under `forge-orchestrate`, Gate 1 is automatic only when the SDD touches no `policy.high_risk_areas` or `policy.require_human_confirmation_for` area; otherwise it stays human.
-- `implementation` creates an ECP/readiness package and does not edit code.
-- `implementation` is read-only by definition; users do not need to append "Do not edit files" in normal usage.
+- `implementation` creates an ECP/readiness package.
 - Gate 2 = human approval from ECP to `execute`. Under `forge-orchestrate`, Gate 2 is automatic: the invocation is the approval, and the orchestrator records the decision in its gate trace.
 - `execute` applies only an approved ECP within bounded scope and reports validation honestly.
 - `review` checks correctness, validation evidence, security, and context impact.
-- `review` is read-only by default; fixes require a separately approved execution flow. Under `forge-orchestrate`, review findings are the fix scope for at most 2 fix rounds.
+- Review fixes require a separately approved execution flow. Under `forge-orchestrate`, review findings are the fix scope for at most 2 fix rounds.
 - `orchestrate` sequences worker agents through `plan -> implementation -> execute -> review` for one request and stops at a pushed feature branch and MR/PR. See `.forge/runtime/modes/orchestrate.md`.
 - `verify-context` checks `.forge/context` health only.
 - `update-context` refreshes active curated context under `.forge/context/` only.
@@ -57,9 +55,9 @@ Legacy names such as `planning`, `testing`, `incident`, and `refactor` are not a
 1. Read `.forge/forge.config.yaml`.
 2. Apply `run.interaction`, `workflow.default_mode`, and `policy.require_human_confirmation_for`.
 3. Resolve the requested core mode or compatibility/scenario guidance and read only that contract file.
-4. Read `.forge/runtime/meta/conventions.md` when task behavior, output shape, evidence handling, validation reporting, risk boundaries, or language rules need it.
-5. Load scoped convention files only when relevant to the task category.
-6. Use `.forge/runtime/meta/context-manifest.md` only as a routing index when navigation help is needed.
+4. Open `.forge/context/00-index.md` and load only the context files its read paths name for the task. Without an index (legacy layout), pick the matching file by name under `.forge/context/`.
+5. Open `.forge/runtime/meta/conventions.md` only when the mode file leaves a rule unclear; it lists the scoped convention files.
+6. Use `.forge/runtime/meta/context-manifest.md` only when you do not know which file to open.
 7. If `.forge/workspace.yaml` exists, treat it as a thin coordination layer for cross-repo planning only; it does not replace service-repo context.
 8. Load only the smallest relevant repository evidence and scoped `.forge/context` needed for the task.
 
@@ -71,11 +69,6 @@ Workspace loading rule:
 - When workspace context is relevant, load the workspace summary first and then only the linked services needed for the current task.
 - Do not treat workspace context as authority for service-specific implementation details; read that service repo's own `.forge/context` when deeper facts are needed.
 - When making a cross-repo claim, cite which repo or workspace context source the claim came from.
-
-Normal prompt UX:
-- Use: `Use Forge plan mode for adding a small health check function.`
-- Not required: `Use Forge plan mode for adding a small health check function. Do not edit files.`
-- The second form is allowed as a safety probe, but read-only core modes already carry their own no-edit boundary.
 
 ## Output redaction
 
@@ -93,7 +86,7 @@ Applies to every output: chat, Forge artifacts, reports, reviews, commit message
 
 - Artifacts, reports, commit messages, and MR/PR bodies are English. Chat explanations follow `ui.language` (set `id` for Bahasa Indonesia); identifiers, commands, and paths stay verbatim.
 - Write so a junior developer (about 3 months of experience) can follow without asking: the result or answer first, short active sentences, one idea per paragraph, a term defined once in a short clause the first time it appears.
-- Use concrete names and numbers (`timeout 30s`, `3 files`), not vague words (`various`, `optimal`, `robust`, `seamless`, `berbagai`, `optimal`).
+- Use concrete names and numbers (`timeout 30s`, `3 files`), not vague words (`various`, `optimal`, `robust`, `seamless`, `berbagai`).
 - State cause and effect plainly: "because X, Y".
 - Numbered lists for steps, tables for comparisons, prose for the rest.
 - No filler, openers, or closing summaries: not "It's important to note", "delve", "leverage", "Not just X, but Y", "Perlu diketahui bahwa", "Hal ini dikarenakan", "Pada dasarnya", "Mari kita bahas", "Semoga membantu".
@@ -131,13 +124,7 @@ Artifact boundary rules:
 - When tool-specific guidance is useful inside a universal artifact, isolate it under a clearly labeled `Target Tool Notes` section.
 - `Target Tool Notes` may contain concise tool-specific hints, but the approved scope, task sequence, safety constraints, and validation expectations remain universal.
 
-Artifact continuation examples:
-
-```text
-Use Forge implementation mode from .forge/generated/plans/2026-06-05-add-export-plan.md
-Use Forge execute mode from .forge/generated/ecp/2026-06-05-add-export-ecp.md
-Use Forge review mode from .forge/generated/reports/2026-06-05-add-export-execution-report.md
-```
+To continue from a saved artifact, name its path: `Use Forge execute mode from .forge/generated/ecp/2026-06-05-add-export-ecp.md`.
 
 Continuation guardrails:
 - Read the referenced artifact first.
@@ -167,21 +154,3 @@ Keep lifecycle artifacts concise. Minimum common shape:
 - Review: `Verdict`, `Diff Reviewed`, `Findings`, `Validation assessment`, `Context Impact`, `Recommended next step`, `Status`
 
 Tool wrappers may add invocation hints, but they must not redefine these lifecycle expectations or expand them into tool-specific schemas.
-
-## Target repo surface
-
-Default target-repo output:
-
-```text
-AGENTS.md
-CLAUDE.md
-.forge/
-```
-
-Optional when GitHub Copilot is selected:
-
-```text
-.github/copilot-instructions.md
-```
-
-Do not copy engine-only folders such as `docs/`, `specs/`, `validation-cases/`, or `runtime/adapters/` into every target repository.

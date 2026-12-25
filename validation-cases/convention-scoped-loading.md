@@ -29,7 +29,8 @@ This case represents a validated cognition pattern for context-load efficiency. 
 
 ```text
 task arrives
-→ conventions.md loaded (always-loaded, short index)
+→ mode file leaves a shared rule unclear
+→ conventions.md opened (short index)
 → assistant checks task type
 → loads only the scoped convention file relevant to the task
 → proceeds without loading unrelated scoped convention files
@@ -47,6 +48,7 @@ task arrives
 - Risk-sensitive, governance, approval, or secret-handling questions load `conventions-risk.md`.
 - Testing, validation, review evidence, or prerequisite checks load `conventions-validation.md`.
 - Creating a branch, writing a commit message, or writing an MR/PR loads `conventions-git.md`.
+- Creating or verifying `.forge/context` files loads `conventions-context.md`.
 - Assistants do not load all scoped convention files for every task.
 - Scoped convention files are referenced via the Scoped Convention Files table in `conventions.md`.
 

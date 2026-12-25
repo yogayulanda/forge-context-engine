@@ -20,7 +20,7 @@ To customize, copy this file to `.forge/agents/security.md` and edit the copy. A
 
 ## Load
 - `.forge/runtime/meta/conventions-risk.md`.
-- The security/access profile file and the interfaces/contracts profile file.
+- `.forge/context/08-security-and-access.md` and `.forge/context/04-interfaces-and-contracts.md`.
 
 ## As reviewer
 - Authentication: every new or changed entry point requires the expected authentication.

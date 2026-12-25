@@ -9,7 +9,7 @@ evidence: [{ type: doc, ref: ../../modes/orchestrate.md }]
 owner: forge-context-engine
 updated: 2026-12-25
 applies_to: [planner, executor, reviewer]
-applies_when: layer backend is active and the change touches server, API, service, repository, or worker code
+applies_when: the change touches server, API, service, repository, or worker code
 ---
 
 # Specialty: Backend
@@ -19,8 +19,7 @@ Overlay for `forge-orchestrate` workers. Each worker reads `Load` and only the `
 To customize, copy this file to `.forge/agents/backend.md` and edit the copy. A file in `.forge/agents/` with the same name wins, and `forge update` never overwrites it. Put team-specific rules (libraries, error shapes, naming, test commands) in the copy, not here.
 
 ## Load
-- `.forge/context` layer `backend` files.
-- Interfaces/contracts and data/persistence profile files when the change touches an endpoint, message, or table.
+- `.forge/context` files the change touches: `02-architecture.md`, `04-interfaces-and-contracts.md`, `05-data-and-persistence.md`, `06-business-rules-and-flows.md`, `09-errors-and-resilience.md`.
 - The nearest existing handler, service, and repository for the same resource, as the pattern to copy.
 - The repo's shared error catalog, response helper, and lint config, when they exist.
 - Language overlay when one matches, for example `backend-go`.

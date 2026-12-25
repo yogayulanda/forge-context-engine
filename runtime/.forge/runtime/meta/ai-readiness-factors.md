@@ -43,7 +43,7 @@ Rules:
 |---|---|---|---|---|
 | FAR-CTX-01 | Context/source file size fit | No file an agent must read whole > ~8k tokens | Some files ~8k–20k tokens | Any file > ~20k tokens, or many oversized files |
 | FAR-CTX-02 | Core context freshness vs evidence | `.forge/context` matches current repo evidence | Minor drift in non-critical cards | Core/arch context contradicts current code |
-| FAR-CTX-03 | System/layer coverage for active areas | Active systems/layers have usable cards | Cards exist but thin on boundaries | Active areas have no usable context |
+| FAR-CTX-03 | Context coverage for active areas | Areas the repository owns have usable context files | Files exist but thin on boundaries | Active areas have no usable context |
 | FAR-DOC-01 | README accuracy and setup | Purpose, setup, and commands present and correct | Missing one signal or minor conflict | Missing or contradicts the repo |
 | FAR-DOC-02 | Architecture doc coverage | Style, boundaries, flows, and feature guidance documented | Partial coverage of those areas | No architecture doc |
 | FAR-DOC-03 | Agent-instruction actionability | Scan/plan/edit/validate workflow and limits stated | Exists but vague | Missing |

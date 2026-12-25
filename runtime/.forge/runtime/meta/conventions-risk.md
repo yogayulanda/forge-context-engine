@@ -57,7 +57,7 @@ Relevant modes should surface risk in these areas when the task touches them: PI
 |---|---|---|
 | `LOW` | Reversible, local, no contract/security/data correctness impact. | AI may continue with a proposed default. |
 | `MEDIUM` | Operational behavior, config, or runtime behavior. | Orchestrator may choose only when configured; otherwise needs confirmation. |
-| `HIGH` | Security/compliance, PII/secrets, financial correctness, destructive migration, production topology, contract authority, or rollback-risky change. | Requires human confirmation; automation stops with `NEEDS_HUMAN_APPROVAL`. |
+| `HIGH` | Security/compliance, PII/secrets, financial correctness, destructive migration, production topology, contract authority, or rollback-risky change. | Requires human confirmation; `run.interaction: auto` stops with the mode's blocking status. |
 
 ---
 

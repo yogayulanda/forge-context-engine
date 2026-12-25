@@ -13,19 +13,15 @@ updated: 2026-10-15
 # Mode: Implementation
 
 ## include
-- `layers/<related>`
-- `systems/<related>`
-- `knowledge/decisions/`
-- active `.forge/context/*.md` entries labeled `inferred`
+- `.forge/context/00-index.md`, then only the files its read paths name for this task
+- Approved plan or SDD
 
 ## on_demand
-- Approved plan or SDD
-- `knowledge/assumptions.md`
+- `.forge/context/14-decisions-assumptions-and-constraints.md`, `.forge/context/99-open-questions.md`
 - `.forge/generated/<relevant>`
 
 ## exclude
-- `systems/<unrelated>`
-- `layers/<unrelated>`
+- `.forge/context` files unrelated to the task
 
 ## token_budget
 8000
@@ -47,7 +43,6 @@ Convert an approved plan into an Execution Context Package (ECP).
 - Produce a bounded, tool-ready ECP.
 - When the approved plan is split into batches, produce one ECP per remaining batch in the same response, in execution order, so the human can approve them with one signal. Each batch ECP keeps its own scope, files, validation, and stop conditions.
 - Put recurring execution rules (decided conventions, tool versions, details execute may decide itself) into the ECP so execute does not need to stop and ask.
-- Convert the approved plan into a readiness package only; do not execute it.
 - Keep mode boundaries separate from assumptions carried into the ECP.
 - Resolve only execution packaging details that are safe and evidenced.
 - Keep universal edit guidance tool-aware: use the smallest safe edit mechanism available in the target tool, then add tool-specific notes only as sub-guidance.
@@ -83,8 +78,6 @@ Execution Context Package (ECP) with:
   - For Codex, prefer `apply_patch` for scoped edits.
   - For Claude Code, use its normal file-edit workflow while preserving approved scope.
   - For Copilot, produce the smallest reviewable patch or task guidance according to the active Copilot workflow.
-  - Do not widen scope beyond the approved ECP.
-  - Do not commit or push unless explicitly requested by the human.
 
 ## status values
 - `ecp_ready`
@@ -94,7 +87,6 @@ Execution Context Package (ECP) with:
 
 ## boundaries
 - Implementation mode produces an ECP/readiness package only.
-- It does not edit files, stage, commit, push, or apply changes.
 - Execution requires explicit approval and `execute` mode.
 - Do not edit code, stage, commit, push, merge, deploy, or apply changes.
 - Do not silently redefine the approved plan.
