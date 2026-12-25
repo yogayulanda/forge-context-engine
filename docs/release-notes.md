@@ -37,6 +37,8 @@ Fixed and tightened before the first real-repository trial:
 - The orchestrator passes the request word for word. The planner writes a `Request brief` first, using `.forge/runtime/agents/request-types.md` (feature, bugfix, dead-code, refactor, performance, dependency, other).
 - Fixed: with `--tools copilot`, the Copilot entry file told Copilot to read `AGENTS.md`, which that install does not create. It now points only to `.forge/adapter.md`.
 - Requests that do not name Forge or a mode now follow the workflow too: `Plain requests` in `.forge/adapter.md` maps them to a mode, and all entry files point to it.
+- Chat replies have a fixed short format: result, details, recommendation, and one next step with the exact text to reply. They follow the language the human writes in and avoid Forge terms. Full artifacts are saved and linked when they do not fit.
+- Fewer confirmations: one reply approves a low-risk Quick Plan and its execution; at most 3 questions (was 7), each with a recommendation, and `ok` accepts them all. High-risk changes keep both approvals.
 - `review` starts with a required risk check against `policy.high_risk_areas` and shows it in the report as `Risk Check`. Before, the rule was one line in a long list, so a change to authorization code could be reviewed without the security checklists. IDOR is now named, also for UUIDs.
 - Copilot git guard moved from the agent files to `.github/hooks/forge-git-guard.json`. Copilot ignored hooks in agent files before version 1.0.97 and after the plain `Yes` answer to the trust question. The orchestrator and each worker now prove the guard before they start.
 - `forge init` ends with the next step: fill `.forge/context` with `forge-init`.

@@ -29,11 +29,11 @@ forge-init
 -> scoped fix loop if needed
 ```
 
-Each step produces a defined output. Each transition between plan and implementation, and between implementation and execution, requires explicit human approval. No assistant may self-approve either transition.
+Each step produces a defined output. Each transition between plan and implementation, and between implementation and execution, requires explicit human approval. No assistant may self-approve either transition. For a Quick Plan with no high-risk area, one reply can approve the plan and its execution together.
 
 Saved artifact continuity is optional:
-- default behavior is chat output first
-- save to `.forge/generated/...` only when requested or approved
+- chat replies are short: result, details, recommendation, one next step
+- the full version is saved to `.forge/generated/...` when requested or when it does not fit in the chat reply
 - generated artifacts are reusable working files, not curated context
 - durable context changes still go through `.forge/context-patches/...` review
 
@@ -106,7 +106,8 @@ Rules:
 - The human must explicitly approve.
 - Invoking `forge-implementation` without a prior approval signal means the assistant should treat the input as a new direct request, not a pre-approved plan.
 - The assistant must not infer approval from plan artifact creation alone.
-- Affirmative language such as "looks good" or "that makes sense" is not a formal approval signal.
+- `ok` or `yes` is approval when it answers a message that asked for exactly that approval. Loose remarks such as "looks good" or "that makes sense" are not.
+- For a Quick Plan with no high-risk area, the plan names its files and asks once; that approval covers Gate 2 too.
 - Continuing from a saved plan still requires checking that the artifact is a plan, that it still matches current evidence, and that approval exists.
 
 ### Gate 2 - ECP approval

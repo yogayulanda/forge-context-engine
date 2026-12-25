@@ -13,7 +13,7 @@ Use when the user asks to understand repository behavior, structure, evidence, a
 Use context first and perform scoped code verification when needed. Separate evidence-backed facts, inferences, assumptions, and unknowns.
 
 ## Output
-Return ask-mode output: answer, confirmed facts, inference, assumptions, unknowns, evidence, verification needed, and suggested next mode when useful.
+Answer by `Chat reply format` in `.forge/adapter.md`: the answer first, then its evidence and what is still unknown.
 
 ## Do NOT
 Do not plan, produce an ECP, implement, review, mutate files, broad-load `.forge/context`, invent repository facts, or treat generated artifacts as source of truth.

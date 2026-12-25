@@ -120,7 +120,7 @@ Your repository's existing style always wins. Forge fills the gaps with these de
 |---|---|---|
 | Branch | `{type}/{ticket}-{slug}`, for example `feature/PAY-123-add-transfer-limit` | `git.branch_pattern` |
 | Commit | The repository's own style, else [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) | `git.commit_style` |
-| Writing | Plans, reports, and PRs in simple English; chat in the language you set | `.forge/adapter.md`, `ui.language` |
+| Writing | Plans, reports, and PRs in simple English; chat in the language you write in | `.forge/adapter.md` |
 | Code | Specialty files: `backend`, `backend-go`, `frontend`, `frontend-react`, `mobile`, `mobile-react-native`, `infrastructure`, `security`, `testing` | `.forge/runtime/agents/specialties/` |
 
 `forge-orchestrate` workers read the specialty files that match the change. To set team rules, copy one to `.forge/agents/` and edit the copy, for example `.forge/agents/backend-go.md`. Your copy wins, and `forge update` never touches it.
@@ -131,7 +131,7 @@ Edit `.forge/forge.config.yaml`. The settings most teams change:
 
 | Setting | Meaning | Default |
 |---|---|---|
-| `ui.language` | Language of chat explanations, for example `id` for Bahasa Indonesia | `en` |
+| `ui.language` | Chat language when your own message does not make it clear, for example `id` for Bahasa Indonesia | `en` |
 | `policy.high_risk_areas` | Areas where Gate 1 always waits for a person | payments, authentication, secrets, and more |
 | `git.branch_pattern` | Branch name format | `{type}/{ticket}-{slug}` |
 | `git.commit_scopes` | Allowed commit scopes | empty: main package or module name |

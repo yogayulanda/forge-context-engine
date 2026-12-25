@@ -109,9 +109,26 @@ class InstructionHygieneTests(unittest.TestCase):
             self.assertIn(path, self.files)
         for term in ("policy.high_risk_areas", "IDOR", "the verdict cannot be `accept`"):
             self.assertIn(term, check)
-        self.assertIn("- Risk Check.", review.split("## outputs")[1])
+        self.assertIn("- Risk Check.", review.split("\n## outputs\n")[1])
         self.assertIn("`Risk Check`", self.files[".forge/adapter.md"])
         self.assertIn("risk check", self.files[".forge/runtime/agents/forge-reviewer.md"])
+
+    def test_chat_replies_end_with_a_recommendation_and_one_next_step(self) -> None:
+        adapter = self.files[".forge/adapter.md"]
+        fmt = adapter.split("## Chat reply format")[1].split("\n## ")[0]
+        parts = [fmt.index(f"**{name}**:") for name in ("Result", "Details", "Recommendation", "Next step")]
+        self.assertEqual(parts, sorted(parts))
+        for rule in ("Never list options without picking one", "exact text to reply", "at most 3 questions", "accepts every recommendation"):
+            self.assertIn(rule, fmt)
+        for mode in ("ask", "plan", "implementation", "execute", "review", "orchestrate"):
+            self.assertIn("`Chat reply format`", self.files[f".forge/runtime/modes/{mode}.md"], mode)
+        self.assertIn("Maximum 3 questions", self.files[".forge/runtime/agents/forge-planner.md"])
+
+    def test_one_approval_covers_only_quick_plans_without_high_risk(self) -> None:
+        lifecycle = self.files[".forge/adapter.md"].split("## Core lifecycle")[1].split("\n## ")[0]
+        rule = next(line for line in lifecycle.splitlines() if "One reply can pass both gates" in line)
+        for term in ("Quick Plan", "policy.high_risk_areas", "policy.require_human_confirmation_for", "exact files", "Every other plan keeps two approvals"):
+            self.assertIn(term, rule)
 
 
 if __name__ == "__main__":

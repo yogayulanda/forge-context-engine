@@ -64,7 +64,7 @@ Do this first in every review, before you look for findings.
 - Treat validation gaps as review findings without becoming execute mode.
 - When reviewing executed changes, name the exact diff surface reviewed under `Diff Reviewed`.
 - If no diff or changed-file evidence is available, say that explicitly and usually return `needs_more_validation`.
-- Default to chat output; save a review report only when the user explicitly asks or approves persistence.
+- Answer in chat by `Chat reply format` in `.forge/adapter.md`. Save a review report when the user asks or when the full content does not fit that format; `## outputs` lists the sections of the saved file.
 - When saving, use `.forge/generated/reviews/YYYY-MM-DD-<slug>-review.md` and avoid overwriting an existing artifact without explicit approval.
 - Do not fix code directly.
 
@@ -118,7 +118,7 @@ When `update_needed: true`, the suggested patch proposal should be human-reviewa
 
 ## next mode transitions
 - `accept` -> human decides whether to commit, open MR/PR, request changes, discard the change, or continue normal repo workflow outside Forge. Forge does not commit, push, merge, or open MR/PR automatically.
-- `request_changes` -> bounded fix scope through `implementation` or `execute` after human approval.
+- `request_changes` -> recommend which findings to fix and offer one reply that approves exactly those fixes, for example "Reply `fix` and I will fix findings 1 and 2". That reply approves `execute` for fixes that touch no high-risk area. For a high-risk finding, the reply starts a `plan` for the fix.
 - `needs_more_validation` -> `execute` or manual validation activity.
 - `blocked` -> human decision, `plan`, or context patch depending on blocker type.
 - A saved review report may inform follow-up planning or a context patch proposal, but it must not auto-apply context changes.

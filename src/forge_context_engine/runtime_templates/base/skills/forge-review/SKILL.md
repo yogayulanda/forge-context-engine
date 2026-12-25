@@ -13,7 +13,7 @@ Use when the user asks for MR-style review, correctness/risk assessment, validat
 Prioritize goal alignment, scope drift, lifecycle boundary compliance, validation evidence, risk/safety, security impact, and context impact.
 
 ## Output
-Return review-mode output with one verdict: `accept`, `request_changes`, `needs_more_validation`, or `blocked`.
+Reply in chat by `Chat reply format` in `.forge/adapter.md`. The review itself has one verdict: `accept`, `request_changes`, `needs_more_validation`, or `blocked`.
 
 ## Do NOT
 Do not implement changes, produce an ECP, replace execution, broad-load unrelated context, or add orchestration/runtime behavior. Keep review-mode boundary statements separate from findings and assumptions.

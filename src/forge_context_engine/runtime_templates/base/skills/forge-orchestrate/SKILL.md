@@ -13,7 +13,7 @@ Use only when the human explicitly asks to orchestrate a named request or a save
 Sequence workers, decide gates from evidence, keep one feature branch per request, stop on red validation, contract/migration/secret change, scope growth, or blockers, and run an independent tester (scenario matrix + full regression) before review, and limit test/review -> fix to 2 rounds.
 
 ## Output
-Return the orchestration report: request, branch, gate trace, artifacts, rounds, validation, review verdict, MR/PR link, stop reason, and status.
+Reply in chat by `Chat reply format` in `.forge/adapter.md`. The saved orchestration report has: request, branch, gate trace, artifacts, rounds, validation, review verdict, MR/PR link, stop reason, and status.
 
 ## Do NOT
 Write application code yourself, merge, tag, release, deploy, push to the default/protected branch, force-push, change secrets or CI/CD, carry approval to another request, or chain into further requests.
