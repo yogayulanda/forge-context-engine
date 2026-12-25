@@ -7,7 +7,7 @@ confidence: high
 source: human
 evidence: [{ type: doc, ref: ../../../../specs/mode-invocation.md }]
 owner: forge-context-engine
-updated: 2026-06-05
+updated: 2026-12-25
 ---
 
 # Mode: Review
@@ -51,6 +51,8 @@ Inspect a plan, ECP, or executed result against goal alignment, scope boundaries
 - If the user references a saved execution report artifact, read it first and verify it is an execution report artifact before continuing.
 - Check whether the saved report still has enough evidence and whether current repository/context evidence materially contradicts it; if so, return `needs_more_validation` or `blocked`.
 - Inspect security-sensitive areas when relevant: auth/authz, input validation, sensitive data exposure, secret handling, injection risk, IDOR, SSRF, file upload, and OWASP-relevant risks.
+- When the change touches `policy.high_risk_areas` or the human asks for a security review, load `.forge/runtime/meta/security/branch-review.md` and apply its checklist to the diff.
+- Use the `security-scan` scenario, not review mode, for a scan of existing code beyond the diff.
 - Assess whether follow-up execute work or a context patch is needed.
 - Run a small per-task Context Impact Check; do not turn routine review into a full context quality audit.
 - Use `update_needed: false` when changes stay internal and do not affect durable repository knowledge.

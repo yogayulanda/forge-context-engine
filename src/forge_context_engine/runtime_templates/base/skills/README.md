@@ -37,6 +37,8 @@ Skills are not:
 | `update-context` | `forge-update-context` |
 | `orchestrate` | `forge-orchestrate` |
 
+`forge-security-scan` is scenario guidance for a read-only security scan of existing code. It is not a core mode.
+
 Scenario compatibility skills such as `forge-test`, `forge-incident`, and `forge-refactor` route into the core lifecycle. They are not core modes.
 
 ## Loading

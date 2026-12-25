@@ -54,6 +54,7 @@ Load based on task type. Do not load all for every task.
 | `00-meta/conventions-validation.md` | Validation statuses, prerequisite checks, testing/review conventions |
 | `00-meta/conventions-risk.md` | Governance, risk levels, secret safety, approval-sensitive decisions |
 | `00-meta/conventions-language.md` | Language consistency, naming, reference stability, engineering style |
+| `00-meta/security/*` | `security-scan` scenario, or `review` of a security-sensitive change; one file at a time |
 
 ## Selective (Per Mode)
 

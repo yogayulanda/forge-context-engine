@@ -25,6 +25,16 @@ Use Forge ask mode to explain how payment status is updated.
 
 When there is a symptom, failure, regression, alert, or production concern, treat it as an incident scenario. Start with `ask` for evidence gathering, use `plan` if remediation needs design, use `implementation` for the approved ECP, then `execute` and `review`.
 
+## Review vs Security Scan
+
+Use `review` for the changes on one branch. Use the security scan scenario for code that already exists:
+
+```text
+Use Forge security-scan for the payment module.
+```
+
+The scan is read-only and asks a few safety questions first. It never proves that a repository is secure.
+
 ## Plan vs Implementation
 
 Use `plan` when the change still needs engineering shape:
