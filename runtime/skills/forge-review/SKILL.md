@@ -4,7 +4,7 @@
 Inspect executed result against approved plan, ECP, validation evidence, risk policy, security expectations, and context impact.
 
 ## Load
-Read `.forge/forge.config.yaml` first. Apply its `run.*` settings. Read `.forge/runtime/modes/review.md`. Load only scoped evidence needed to review the requested change. Open `.forge/runtime/meta/conventions.md` only when the mode file leaves a rule unclear.
+Read `.forge/forge.config.yaml` first. Apply its `run.*` settings. Read `.forge/runtime/modes/review.md` and do its `risk check` before anything else. Load only scoped evidence needed to review the requested change. Open `.forge/runtime/meta/conventions.md` only when the mode file leaves a rule unclear.
 
 ## Invocation
 Use when the user asks for MR-style review, correctness/risk assessment, validation honesty, security review, boundary preservation, context impact, or reviewer focus.

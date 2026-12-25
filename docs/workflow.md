@@ -70,7 +70,7 @@ Minimum common artifact shape across tools:
 - Plan: `Mode Boundary`, `Assumptions`, `Goal / Scope / Non-goals`, `Evidence`, `Risks`, `Acceptance Criteria`, `Validation Commands`, `Next Step`, `Status`
 - ECP: `Approved Scope`, `Files likely to change`, `Task sequence`, `Coding rules`, `Safety constraints`, `Validation commands`, `Stop conditions`, `Expected execution report`, `Status`
 - Execution Report: `Changed files`, `What changed`, `Validation run`, `Deviations`, `Remaining risks`, `Status`
-- Review: `Verdict`, `Diff Reviewed`, `Findings`, `Validation assessment`, `Context Impact`, `Recommended next step`, `Status`
+- Review: `Verdict`, `Diff Reviewed`, `Risk Check`, `Findings`, `Validation assessment`, `Context Impact`, `Recommended next step`, `Status`
 - AI Readiness Report: `Executive Summary`, `Verdict`, `Readiness Profile`, `Key Strengths`, `Priority Risks`, `Findings`, `Ambiguities`, `Questions For Human`, `Context Drift`, `Proposed Context Updates`, `Remediation Roadmap`, `Evidence Coverage`, `Recommended Next Step`, `Status`
 
 Optional saved artifact paths:

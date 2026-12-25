@@ -4,11 +4,12 @@ Source and license: see `README.md` in this folder. The text after the line belo
 
 ## How Forge uses this
 
-- Load it from `review` when the change touches `policy.high_risk_areas` or the human asks for a security review.
+- `review` loads it when its `risk check` matches or the human asks for a security review.
 - Collect the diff first with read-only commands: `git status`, `git diff --name-only origin/HEAD...`, `git log --no-decorate origin/HEAD...`, `git diff --merge-base origin/HEAD`. If `origin/HEAD` is missing, ask for the base branch.
 - Do the three analysis steps in sequence yourself. Do not start sub-tasks.
 - Return the `review` mode output and verdict, not the report format below. Map HIGH to Critical, MEDIUM to Major, LOW to Minor.
 - The exclusions below reduce noise. They never remove a check required by `policy.high_risk_areas` or `.forge/runtime/agents/specialties/security.md`. Still report missing rate limiting on login, OTP, and money-moving endpoints.
+- Always report IDOR: code that reads or writes a record by an ID from the request without checking that the caller may access it. An ID that is hard to guess, such as a UUID, is not an access check, so the UUID precedent below does not remove this finding.
 - For changes to login, OTP, money, or service-to-service calls, also check `ai-attacker.md` and the repository's `Security Baseline`.
 
 ---

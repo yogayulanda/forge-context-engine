@@ -100,6 +100,19 @@ class InstructionHygieneTests(unittest.TestCase):
             self.assertIn("does not mention Forge or name a mode", text, tool)
             self.assertIn("## Plain requests", files[".forge/adapter.md"])
 
+    def test_review_starts_with_a_risk_check_that_loads_the_security_checklists(self) -> None:
+        review = self.files[".forge/runtime/modes/review.md"]
+        self.assertLess(review.index("## risk check"), review.index("## behavior"))
+        check = review.split("## risk check")[1].split("## behavior")[0]
+        for path in (".forge/runtime/meta/security/branch-review.md", ".forge/runtime/agents/specialties/security.md"):
+            self.assertIn(path, check)
+            self.assertIn(path, self.files)
+        for term in ("policy.high_risk_areas", "IDOR", "the verdict cannot be `accept`"):
+            self.assertIn(term, check)
+        self.assertIn("- Risk Check.", review.split("## outputs")[1])
+        self.assertIn("`Risk Check`", self.files[".forge/adapter.md"])
+        self.assertIn("risk check", self.files[".forge/runtime/agents/forge-reviewer.md"])
+
 
 if __name__ == "__main__":
     unittest.main()

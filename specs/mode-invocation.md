@@ -382,15 +382,16 @@ Review reports must use this output order:
 2. `Verdict`
 3. `Mode Boundary`
 4. `Diff Reviewed`
-5. `Summary`
-6. `Critical Findings`
-7. `Major Findings`
-8. `Minor Findings`
-9. `Validation Result Assessment`
-10. `Lifecycle Boundary Assessment`
-11. `Security / Risk Assessment`
-12. `Context Impact`
-13. `Recommended Next Step`
+5. `Risk Check`
+6. `Summary`
+7. `Critical Findings`
+8. `Major Findings`
+9. `Minor Findings`
+10. `Validation Result Assessment`
+11. `Lifecycle Boundary Assessment`
+12. `Security / Risk Assessment`
+13. `Context Impact`
+14. `Recommended Next Step`
 
 Review findings must be grouped by severity: `CRITICAL`, `MAJOR`, `MINOR`, and `INFO`. Each `CRITICAL` or `MAJOR` finding must include affected file/area, what is wrong, why it matters, and suggested fix.
 
@@ -409,6 +410,8 @@ Use `update_needed: unknown` when evidence is insufficient to determine whether 
 When `update_needed: true`, review mode proposes a reviewable `.forge/context-patches/<date>-<slug>.md` patch instead of mutating `.forge/context` directly. The proposal should include target context files, reason, evidence, proposed update or diff, confidence, and promotion notes that require human review before promotion into `.forge/context`.
 
 `Diff Reviewed` must name the files or diff surfaces actually inspected. If no diff or changed-file evidence is available, the report must say that explicitly and should usually return `needs_more_validation`.
+
+`Risk Check` is the first step of every review. It names each `policy.high_risk_areas` match with its file and the security checklists loaded for it, or `none` with the reason. A review without it, or with a match and no checklist loaded, cannot return `accept`.
 
 `Recommended Next Step` must preserve human control. Avoid wording that implies Forge will commit, push, merge, or open MR/PR actions automatically. Safe wording includes:
 - Human decides whether to commit, open MR/PR, request changes, or discard the change.

@@ -182,6 +182,7 @@ Expected `review` output:
 - Review Report
 - verdict
 - Diff Reviewed
+- Risk Check
 - severity-grouped findings
 - validation result assessment
 - lifecycle boundary assessment

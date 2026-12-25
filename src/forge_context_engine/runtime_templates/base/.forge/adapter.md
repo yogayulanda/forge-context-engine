@@ -167,6 +167,6 @@ Keep lifecycle artifacts concise. Minimum common shape:
 - Plan: `Mode Boundary`, `Assumptions`, `Goal / Scope / Non-goals`, `Evidence`, `Risks`, `Acceptance Criteria`, `Validation Commands`, `Next Step`, `Status`
 - ECP: `Approved Scope`, `Files likely to change`, `Task sequence`, `Coding rules`, `Safety constraints`, `Validation commands`, `Stop conditions`, `Expected execution report`, `Status`
 - Execution Report: `Changed files`, `What changed`, `Validation run`, `Deviations`, `Remaining risks`, `Status`
-- Review: `Verdict`, `Diff Reviewed`, `Findings`, `Validation assessment`, `Context Impact`, `Recommended next step`, `Status`
+- Review: `Verdict`, `Diff Reviewed`, `Risk Check`, `Findings`, `Validation assessment`, `Context Impact`, `Recommended next step`, `Status`
 
 Tool wrappers may add invocation hints, but they must not redefine these lifecycle expectations or expand them into tool-specific schemas.

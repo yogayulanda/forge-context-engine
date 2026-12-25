@@ -14,9 +14,11 @@ updated: 2026-12-25
 
 ## include
 - Git diff / changed files
+- `policy` block in `.forge/forge.config.yaml`
 - `.forge/context/00-index.md`, then only the files its read paths name for this task
 
 ## on_demand
+- `.forge/runtime/meta/security/branch-review.md` and `.forge/runtime/agents/specialties/security.md`, when `risk check` below matches
 - Approved plan, ECP, execution report, and validation results
 - `.forge/context/14-decisions-assumptions-and-constraints.md`, `.forge/context/99-open-questions.md`
 - `.forge/generated/<relevant>`
@@ -39,12 +41,19 @@ Inspect a plan, ECP, or executed result against goal alignment, scope boundaries
 - Relevant `.forge/context`.
 - Policy config.
 
+## risk check
+Do this first in every review, before you look for findings.
+
+1. Read `policy.high_risk_areas` from `.forge/forge.config.yaml`.
+2. Compare every changed file with that list by what the code does, not by its name. A change to login, session, or token code is `authentication`. A change to a permission, role, or ownership check, or to code that reads or writes a record by an ID from the request (IDOR), is `authorization`.
+3. When an area matches, you are unsure, or the human asks for a security review, load both files and apply them to the diff: `.forge/runtime/meta/security/branch-review.md`, and the `As reviewer` section of `.forge/runtime/agents/specialties/security.md` (or `.forge/agents/security.md` when it exists).
+4. Put the result in the report as `Risk Check`: each matched area with its file, and the checklist files you loaded; or `none` with the reason. Without `Risk Check`, or with a match and a checklist not loaded, the verdict cannot be `accept`.
+
 ## behavior
 - Check goal alignment, scope drift, lifecycle boundary compliance, validation evidence, risk/safety, security, and context impact.
 - If the user references a saved execution report artifact, read it first and verify it is an execution report artifact before continuing.
 - Check whether the saved report still has enough evidence and whether current repository/context evidence materially contradicts it; if so, return `needs_more_validation` or `blocked`.
 - Inspect security-sensitive areas when relevant: auth/authz, input validation, sensitive data exposure, secret handling, injection risk, IDOR, SSRF, file upload, and OWASP-relevant risks.
-- When the change touches `policy.high_risk_areas` or the human asks for a security review, load `.forge/runtime/meta/security/branch-review.md` and apply its checklist to the diff.
 - Use the `security-scan` scenario, not review mode, for a scan of existing code beyond the diff.
 - Assess whether follow-up execute work or a context patch is needed.
 - Run a small per-task Context Impact Check; do not turn routine review into a full context quality audit.
@@ -64,6 +73,7 @@ Inspect a plan, ECP, or executed result against goal alignment, scope boundaries
 - Verdict.
 - Mode Boundary.
 - Diff Reviewed.
+- Risk Check.
 - Summary.
 - Critical Findings.
 - Major Findings.
