@@ -96,11 +96,11 @@ forge-plan
 -> scoped fix loop when review returns request_changes
 ```
 
-Each transition between plan output and implementation, and between ECP output and execution, requires explicit human approval. Assistants must not proceed to the next mode without that signal.
+Each transition between plan output and implementation, and between ECP output and execution, requires explicit human approval. Assistants must not proceed to the next mode without that signal. One reply can cover both transitions for a low-risk Quick Plan; see `Approval Gates`.
 
 Artifact continuity rules:
 - Default behavior remains chat output first.
-- Save generated artifacts only when requested or approved.
+- Save generated artifacts when requested, or when the full content does not fit the `Chat reply format` in `.forge/adapter.md`.
 - Saved artifacts live under `.forge/generated/plans/`, `.forge/generated/ecp/`, `.forge/generated/reports/`, and `.forge/generated/reviews/`.
 - Before continuing from a saved artifact, read it, verify type-to-mode fit, verify approval or scope state, and check for stale or contradictory evidence when available.
 - Plan artifact -> implementation, ECP artifact -> execute, execution report artifact -> review, review report artifact -> follow-up planning or context patch proposal.
@@ -281,7 +281,7 @@ Each proposed default must state:
 
 Forge output should read like practical engineering workflow communication, not an AI framework audit.
 
-`ui.language` applies to narration, progress updates, and explanations. Copyable/project artifacts stay English by default unless the user explicitly requests another language. Commands, file paths, config keys, code identifiers, and status enums remain verbatim.
+Narration, progress updates, and explanations use the language the human writes in; `ui.language` is the fallback when that is unclear. Copyable/project artifacts stay English by default unless the user explicitly requests another language. Commands, file paths, config keys, code identifiers, and status enums remain verbatim.
 
 Prefer human-friendly section names:
 - `Execution Result`
@@ -382,15 +382,16 @@ Review reports must use this output order:
 2. `Verdict`
 3. `Mode Boundary`
 4. `Diff Reviewed`
-5. `Summary`
-6. `Critical Findings`
-7. `Major Findings`
-8. `Minor Findings`
-9. `Validation Result Assessment`
-10. `Lifecycle Boundary Assessment`
-11. `Security / Risk Assessment`
-12. `Context Impact`
-13. `Recommended Next Step`
+5. `Risk Check`
+6. `Summary`
+7. `Critical Findings`
+8. `Major Findings`
+9. `Minor Findings`
+10. `Validation Result Assessment`
+11. `Lifecycle Boundary Assessment`
+12. `Security / Risk Assessment`
+13. `Context Impact`
+14. `Recommended Next Step`
 
 Review findings must be grouped by severity: `CRITICAL`, `MAJOR`, `MINOR`, and `INFO`. Each `CRITICAL` or `MAJOR` finding must include affected file/area, what is wrong, why it matters, and suggested fix.
 
@@ -409,6 +410,8 @@ Use `update_needed: unknown` when evidence is insufficient to determine whether 
 When `update_needed: true`, review mode proposes a reviewable `.forge/context-patches/<date>-<slug>.md` patch instead of mutating `.forge/context` directly. The proposal should include target context files, reason, evidence, proposed update or diff, confidence, and promotion notes that require human review before promotion into `.forge/context`.
 
 `Diff Reviewed` must name the files or diff surfaces actually inspected. If no diff or changed-file evidence is available, the report must say that explicitly and should usually return `needs_more_validation`.
+
+`Risk Check` is the first step of every review. It names each `policy.high_risk_areas` match with its file and the security checklists loaded for it, or `none` with the reason. A review without it, or with a match and no checklist loaded, cannot return `accept`.
 
 `Recommended Next Step` must preserve human control. Avoid wording that implies Forge will commit, push, merge, or open MR/PR actions automatically. Safe wording includes:
 - Human decides whether to commit, open MR/PR, request changes, or discard the change.
@@ -453,7 +456,7 @@ Artifact links are trace references only. They must not become orchestration, DA
 Artifacts must stay concise, human-readable, append-friendly, replaceable, and discardable. They must not contain hidden chain-of-thought, raw secrets, unnecessary conversation history, broad summaries, or autonomous memory structures.
 
 Persistence policy:
-- Save only when the user explicitly asks, when the work is medium/large and the user approves saving, or when multi-session/multi-agent continuity clearly benefits from a persisted artifact.
+- Save when the user explicitly asks, when the full content does not fit the `Chat reply format` in `.forge/adapter.md`, or when multi-session/multi-agent continuity clearly benefits from a persisted artifact.
 - Read-only modes do not write Markdown artifacts by default. If saving is explicitly requested, they may write only within their mode boundary and only to `.forge/generated/...`.
 - Durable context promotion goes through `.forge/context-patches/...` review, not direct mutation of `.forge/context`.
 - Context patch proposals remain reviewable proposals until a human promotes them into `.forge/context`.
@@ -519,6 +522,7 @@ Both gates are required. In manual flow they cannot be skipped. See `docs/workfl
 
 - **Gate 1**: Human must explicitly approve a plan before `forge-implementation` treats it as approved. Plan output begins as `status: proposed`.
 - **Gate 2**: Human must explicitly approve an ECP before `forge-execute` runs. ECP begins as `status: proposed`.
+- **One reply for both**: a Quick Plan that touches no `policy.high_risk_areas` or `policy.require_human_confirmation_for` area names its exact files and asks once for the plan and its execution. That reply passes both gates for that scope only.
 
 ECP readiness in implementation output is a readiness signal, not autonomous permission to execute.
 

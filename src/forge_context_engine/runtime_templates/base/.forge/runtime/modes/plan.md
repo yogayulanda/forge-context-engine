@@ -47,7 +47,7 @@ Convert developer intent into a reviewable Quick Plan or SDD.
 - Treat scope as incomplete when only a subset of known usages has been inspected and there is evidence of additional references.
 - For an SDD, close the plan before `ready_for_implementation`: verify Current Evidence against the code and collect every decision needed in one Unknowns / Decisions Needed list, so the human can answer in one round.
 - In Implementation Split, group workstreams into the fewest reviewable batches. Merge work that shares files, validation, or outcome; split only when risk, boundary, or review need differs.
-- Default to chat output; save a plan artifact only when the user explicitly asks or approves persistence.
+- Answer in chat by `Chat reply format` in `.forge/adapter.md`. Save a plan artifact when the user asks or when the full content does not fit that format; `## outputs` lists the sections of the saved file.
 - When saving, use `.forge/generated/plans/YYYY-MM-DD-<slug>-plan.md` and avoid overwriting an existing artifact without explicit approval.
 - Saved plans are working artifacts only; they are not approved by creation alone and are not durable context.
 
@@ -99,12 +99,12 @@ SDD:
 
 ## boundaries
 - Plan mode is read-only.
-- No files are edited, staged, committed, pushed, or applied in this mode.
+- No files are edited, staged, committed, pushed, or applied in this mode. The only file it may write is the saved plan under `.forge/generated/plans/`.
 - Do not produce ECP task instructions.
 - Do not treat the plan as approved. Human approval is required before `implementation`.
 - Use only the final plan status vocabulary above.
 
 ## next mode transitions
-- `ready_for_implementation` -> human approval -> `implementation`.
+- `ready_for_implementation` -> human approval -> `implementation`. For a Quick Plan with no high-risk area, ask once for the plan and its execution (`Core lifecycle` in `.forge/adapter.md`).
 - `blocked_by_decision` -> developer decision.
 - `needs_more_context` -> scoped evidence gathering or `ask`.

@@ -38,6 +38,7 @@ Answer developer questions using `.forge/context` first, with scoped code verifi
 - Probe code/docs/config only when the question needs current evidence.
 - Separate confirmed facts, inference, assumptions, and unknowns.
 - Prefer current repository evidence when context or artifacts drift.
+- Answer in chat by `Chat reply format` in `.forge/adapter.md`: the answer first, then its evidence. Name facts, inference, and unknowns only where the difference matters.
 - Suggest the next mode only when useful.
 
 ## outputs

@@ -108,7 +108,7 @@ Manual setup remains available when you want to copy runtime files directly.
 
    Check:
    - `forge.version` for the current runtime config shape.
-   - `ui.language: en` by default; switch to `id` when you want Indonesian human-facing narration and progress updates.
+   - `ui.language: en` by default. Chat follows the language you write in; this setting is used only when that is unclear, so set `id` for Indonesian.
    - Forge Plans, ECPs, Execute Reports, Review Reports, task cards, specs, validation commands, commit messages, and generated Markdown artifacts stay English by default unless you explicitly request another language.
    - `run.interaction: manual` for local human-in-the-loop work.
    - `workflow.default_mode: ask` unless the repository has an explicit reason to start elsewhere.

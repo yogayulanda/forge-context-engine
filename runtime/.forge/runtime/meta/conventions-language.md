@@ -15,7 +15,7 @@ updated: 2026-06-03
 
 Load this file when the task involves language consistency, Indonesian/English usage, naming guidance, tone, or reference stability.
 
-`ui.language` controls human-facing narration, progress updates, and explanations. Forge Plans, ECPs, Execute Reports, Review Reports, task cards, specs, validation commands, commit messages, and generated Markdown artifact contents remain English by default unless the user explicitly requests another language.
+`ui.language` is the fallback language, used when the human's own language is unclear, for human-facing narration, progress updates, and explanations. Forge Plans, ECPs, Execute Reports, Review Reports, task cards, specs, validation commands, commit messages, and generated Markdown artifact contents remain English by default unless the user explicitly requests another language.
 
 ---
 
@@ -96,13 +96,13 @@ Whole sentences in a second language inside an otherwise single-language file ar
 
 ### Human Narration vs Project Output
 
-- Human-facing chat narration follows `ui.language`.
+- Human-facing chat narration follows the language the human writes in, and `ui.language` when that is unclear.
 - Copyable/project output remains English by default.
 - A user may explicitly request project artifacts in another language, but that changes only the requested artifact output, not commands or identifier-shaped text.
 
 Example with `ui.language: id`:
 
-- Narration: `Saya akan memakai Forge plan mode. Boundary-nya read-only.`
+- Narration: `Rencananya sudah siap. Saya belum mengubah file apa pun.`
 - Artifact heading: `Forge Plan`
 
 ### Anti-Patterns

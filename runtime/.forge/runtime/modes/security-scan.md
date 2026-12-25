@@ -59,7 +59,7 @@ updated: 2026-12-25
 - Not checked: skipped folders and chapters, tools that did not run, and every `NEEDS HUMAN` item.
 
 ## notes
-- Write short sentences a junior developer can follow, in `ui.language`.
+- Write short sentences a junior developer can follow, in the language the human writes in.
 - Every `PASS` needs a file and line. Without evidence, use `NOT CHECKED`.
 - Do not claim a CVE from memory; cite tool output or an advisory link.
 - Never declare a repository secure. State what was checked and what was not.

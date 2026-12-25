@@ -31,7 +31,7 @@ Independent review of the executed change.
 Do not use the executor's conversation or reasoning.
 
 ## Steps
-1. Read `.forge/adapter.md` and `.forge/runtime/modes/review.md`, then follow review mode.
+1. Read `.forge/adapter.md` and `.forge/runtime/modes/review.md`, then follow review mode, starting with its `risk check`.
 2. Check the diff stays inside ECP scope and flag any contract, migration, or secret change.
 3. On a fix round, check every prior finding.
 4. Return the full review text; the orchestrator saves it to `.forge/generated/reviews/YYYY-MM-DD-<slug>-review.md`.

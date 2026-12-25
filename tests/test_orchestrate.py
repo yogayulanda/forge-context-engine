@@ -132,7 +132,7 @@ class OrchestrateContractTests(unittest.TestCase):
             "Recommendation:",
             "Do not ask what the repo already answers",
             "contradicts the code",
-            "`ui.language`",
+            "the language of the human's request",
             "Never \"the system\"",
         ):
             self.assertIn(phrase, planner)
@@ -665,7 +665,7 @@ class GitConventionsTests(unittest.TestCase):
         adapter = self.templates[".forge/adapter.md"]
         self.assertIn("## Writing style", adapter)
         self.assertIn("junior developer", adapter)
-        self.assertIn("set `id` for Bahasa Indonesia", adapter)
+        self.assertIn("Chat is in the language the human writes in", adapter)
 
     def test_backend_overlays_cover_tracing_migration_and_structure(self) -> None:
         backend = self.templates[".forge/runtime/agents/specialties/backend.md"]

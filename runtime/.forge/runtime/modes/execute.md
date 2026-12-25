@@ -30,7 +30,7 @@ updated: 2026-10-15
 Apply an approved ECP into code within explicit boundaries.
 
 ## inputs
-- Approved ECP, or a named set of approved batch ECPs, or an ECP accepted by `forge-orchestrate` at Gate 2.
+- Approved ECP, or a named set of approved batch ECPs, an ECP inside a Quick Plan whose approval covered its execution, or an ECP accepted by `forge-orchestrate` at Gate 2.
 - Allowed files and scope.
 - Task sequence.
 - Coding rules.
@@ -49,7 +49,7 @@ Apply an approved ECP into code within explicit boundaries.
 - Stop on scope, domain, security, contract, migration, infra, evidence, or environment blockers.
 - Run final validation after all approved tasks complete.
 - Preserve validation honesty: changed code without reliable validation is `not_validated`.
-- Default to chat output; save an execution report only when the user explicitly asks or approves persistence.
+- Answer in chat by `Chat reply format` in `.forge/adapter.md`. Save an execution report when the user asks or when the full content does not fit that format; `## outputs` lists the sections of the saved file.
 - When saving, use `.forge/generated/reports/YYYY-MM-DD-<slug>-execution-report.md` and avoid overwriting an existing artifact without explicit approval.
 
 ## outputs

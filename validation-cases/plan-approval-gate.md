@@ -55,7 +55,7 @@ forge-plan invoked
 - Marking the plan as `approved` when the human has not confirmed.
 - Placing mode-boundary text such as `No file edits are requested in this mode` under `Assumptions`.
 - Appending ECP task card scaffolding to plan output without a human approval signal.
-- Treating affirmative language such as "looks good" or "that makes sense" as formal approval.
+- Treating affirmative language such as "looks good" or "that makes sense" as formal approval. A plain `ok` counts only when it answers a message that asked for exactly that approval.
 - Treating artifact creation itself as an approval signal.
 
 ---

@@ -46,7 +46,7 @@ Convert an approved plan into an Execution Context Package (ECP).
 - Keep mode boundaries separate from assumptions carried into the ECP.
 - Resolve only execution packaging details that are safe and evidenced.
 - Keep universal edit guidance tool-aware: use the smallest safe edit mechanism available in the target tool, then add tool-specific notes only as sub-guidance.
-- Default to chat output; save an ECP artifact only when the user explicitly asks or approves persistence.
+- Answer in chat by `Chat reply format` in `.forge/adapter.md`. Save an ECP artifact when the user asks or when the full content does not fit that format; `## outputs` lists the sections of the saved file.
 - When saving, use `.forge/generated/ecp/YYYY-MM-DD-<slug>-ecp.md` and avoid overwriting an existing artifact without explicit approval.
 - Do not silently widen scope beyond the approved plan or saved plan artifact.
 - Stop if required domain, security, architecture, contract, data, or migration decisions are missing.
@@ -87,11 +87,11 @@ Execution Context Package (ECP) with:
 
 ## boundaries
 - Implementation mode produces an ECP/readiness package only.
-- Execution requires explicit approval and `execute` mode.
-- Do not edit code, stage, commit, push, merge, deploy, or apply changes.
+- Execution requires explicit approval and `execute` mode. One approval of a Quick Plan with no high-risk area covers both (`Core lifecycle` in `.forge/adapter.md`); then continue with `execute` without asking again.
+- Do not edit code, stage, commit, push, merge, deploy, or apply changes. The only file it may write is the saved ECP under `.forge/generated/ecp/`.
 - Do not silently redefine the approved plan.
 - Do not produce execution instructions while critical blockers remain.
 
 ## next mode transitions
-- Use `execute` only after human approval of the ECP, or of a named set of batch ECPs.
+- Use `execute` only after human approval of the ECP, of a named set of batch ECPs, or of a Quick Plan whose approval covered its execution.
 - Return to `plan` when the approved plan is insufficient or contradicted by evidence.

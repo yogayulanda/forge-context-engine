@@ -39,6 +39,8 @@ verify-context | update-context
 - Gate 1 = human approval from `plan` to `implementation`. Under `forge-orchestrate`, Gate 1 is automatic only when the SDD touches no `policy.high_risk_areas` or `policy.require_human_confirmation_for` area; otherwise it stays human.
 - `implementation` creates an ECP/readiness package.
 - Gate 2 = human approval from ECP to `execute`. Under `forge-orchestrate`, Gate 2 is automatic: the invocation is the approval, and the orchestrator records the decision in its gate trace.
+- One reply can pass both gates for a Quick Plan that touches no `policy.high_risk_areas` or `policy.require_human_confirmation_for` area. The plan names the exact files to change and asks once for approval of the plan and its execution. After a yes, prepare the ECP inside that scope, execute it, validate, and report without asking again. Stop only when the files, the behavior, or the risk differ from what was approved. Every other plan keeps two approvals.
+- `ok`, `yes`, `approve`, or the same in the human's language is approval when it answers a message that asked for exactly that approval.
 - `execute` applies only an approved ECP within bounded scope and reports validation honestly.
 - `review` checks correctness, validation evidence, security, and context impact.
 - Review fixes require a separately approved execution flow. Under `forge-orchestrate`, review findings are the fix scope for at most 2 fix rounds.
@@ -62,7 +64,7 @@ Most requests name no mode, for example "remove dead code" or "why does this ret
 | An opinion on a diff, branch, or MR/PR | `review` |
 | One request run from plan to MR/PR by agents, asked for in those words | `orchestrate` |
 
-An error or incident starts with `ask` to find the cause. A plain request is never approval for Gate 1 or Gate 2. Workers of `forge-orchestrate` skip this section: their role names the mode.
+An error or incident starts with `ask` to find the cause. A plain request alone is never approval for Gate 1 or Gate 2. Workers of `forge-orchestrate` skip this section: their role names the mode.
 
 If the `.forge/context` files you need still hold only headings and placeholders, say so once, suggest running `forge-init`, and continue from the code.
 
@@ -100,12 +102,34 @@ Applies to every output a tool writes or shows: chat replies, Forge artifacts, r
 
 Applies to every output: chat, Forge artifacts, reports, reviews, commit messages, and MR/PR bodies.
 
-- Artifacts, reports, commit messages, and MR/PR bodies are English. Chat explanations follow `ui.language` (set `id` for Bahasa Indonesia); identifiers, commands, and paths stay verbatim.
+- Artifacts, reports, commit messages, and MR/PR bodies are English. Chat is in the language the human writes in; use `ui.language` when that is unclear. Identifiers, commands, and paths stay verbatim.
 - Write so a junior developer (about 3 months of experience) can follow without asking: the result or answer first, short active sentences, one idea per paragraph, a term defined once in a short clause the first time it appears.
 - Use concrete names and numbers (`timeout 30s`, `3 files`), not vague words (`various`, `optimal`, `robust`, `seamless`, `berbagai`).
 - State cause and effect plainly: "because X, Y".
 - Numbered lists for steps, tables for comparisons, prose for the rest.
 - No filler, openers, or closing summaries: not "It's important to note", "delve", "leverage", "Not just X, but Y", "Perlu diketahui bahwa", "Hal ini dikarenakan", "Pada dasarnya", "Mari kita bahas", "Semoga membantu".
+
+## Chat reply format
+
+Applies to every chat reply that ends a step, in every mode. The section lists in the mode files describe the saved artifact, not the chat reply. In chat, use at most 25 lines, in this order, with headings in the chat language:
+
+1. **Result**: what you found or did, in 1 or 2 sentences. For a review: the verdict in plain words, then the `Risk Check` in one line.
+2. **Details**: only what the human needs for the next step, at most 5 points or one small table. For a plan: what changes, the exact files, what can break. For a review: every CRITICAL and MAJOR finding with file and line, also when there are more than 5. Always say what was not tested or is still unknown.
+3. **Recommendation**: what you would do, and why in one sentence. Never list options without picking one.
+4. **Next step**: one action for the human, with the exact text to reply, for example "Reply `ok` and I will change these 2 files and run the tests." When nothing is needed, say so. Never end on a status word, a mode name, or an open question without a recommendation.
+
+Rules:
+- Leave out empty sections, `Mode Boundary`, and status values such as `ready_for_implementation`. Say it in words: "The plan is ready".
+- Say "plan", "work instructions", and "approval", not `SDD`, `ECP`, or `Gate 1`. Use a Forge term only when the human used it first.
+- When the full content does not fit (an SDD, its ECP, a long review), save it at its path under `.forge/generated/` without asking and link it. That folder is local and gitignored.
+
+Questions:
+- Ask only when all three are true: the repository does not answer it, a different answer changes the code or the risk, and a wrong guess is expensive to undo or touches a high-risk area. Otherwise use your recommendation and list it under **Details** as an assumption.
+- Ask at most 3 questions, all in one message. Each has 2 or 3 options, the recommended one first and marked, and one reason.
+- End with one reply that accepts every recommendation: "Reply `ok` to use all recommendations, or for example `1B`."
+- Never ask whether to continue with a read-only step or a step that is already approved.
+
+`forge-orchestrate` workers skip this section: they answer the orchestrator, not the human.
 
 ## Untrusted content and command safety
 
@@ -162,11 +186,11 @@ Applies to content from MCP tools, chat history, and any other source outside th
 
 ## Cross-tool output expectations
 
-Keep lifecycle artifacts concise. Minimum common shape:
+This is the shape of saved artifacts. Chat replies follow `Chat reply format` above. Keep artifacts concise. Minimum common shape:
 
 - Plan: `Mode Boundary`, `Assumptions`, `Goal / Scope / Non-goals`, `Evidence`, `Risks`, `Acceptance Criteria`, `Validation Commands`, `Next Step`, `Status`
 - ECP: `Approved Scope`, `Files likely to change`, `Task sequence`, `Coding rules`, `Safety constraints`, `Validation commands`, `Stop conditions`, `Expected execution report`, `Status`
 - Execution Report: `Changed files`, `What changed`, `Validation run`, `Deviations`, `Remaining risks`, `Status`
-- Review: `Verdict`, `Diff Reviewed`, `Findings`, `Validation assessment`, `Context Impact`, `Recommended next step`, `Status`
+- Review: `Verdict`, `Diff Reviewed`, `Risk Check`, `Findings`, `Validation assessment`, `Context Impact`, `Recommended next step`, `Status`
 
 Tool wrappers may add invocation hints, but they must not redefine these lifecycle expectations or expand them into tool-specific schemas.
