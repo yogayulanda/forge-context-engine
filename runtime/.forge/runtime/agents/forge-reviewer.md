@@ -27,6 +27,7 @@ Independent review of the executed change.
 - SDD path, ECP path, execution report path, test report path.
 - The diff (`git diff` against the branch base).
 - Prior review path on a fix round.
+- Full security scan: a folder instead of a diff. Follow `.forge/runtime/modes/security-scan.md` steps 2 to 9 for that folder in place of the steps below, skip its preflight, change nothing, and return its outputs. Use verdict `accept` for no CRITICAL or MAJOR finding, otherwise `request_changes`. For the confirm step you get the part reports instead.
 - Uncommitted changes review: no SDD, ECP, or reports; review `git diff HEAD` plus untracked files, or `git diff <base>` when you get a `<base>` after a fix.
 
 Do not use the executor's conversation or reasoning.

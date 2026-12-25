@@ -103,6 +103,8 @@ The guard is a repository hook, `.github/hooks/forge-git-guard.json`. It sees ev
 
 To review work you have not committed, type `review my uncommitted changes`, then reply for example `fix 1 and 3`. Nothing is committed or stashed.
 
+To scan the whole repository, type `run a full security scan of this repository`. If the session ends early, start a new one and type `continue the security scan`.
+
 After `forge update`, close Copilot and start a new session. An open session keeps the old orchestrator instructions, and `/clear` leaves the orchestrator agent, so plain Copilot answers from then on.
 
 Copilot adds `Co-authored-by: Copilot` to commits by default. Forge tells it not to, and this turns it off for every repository on your machine:
