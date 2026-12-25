@@ -812,7 +812,9 @@ class CopilotOrchestrateTests(unittest.TestCase):
             self.assertIsNone(self._guard(target, "", tool="Edit", tool_input=patch, **who))
             self.assertIsNone(self._guard(target, "sed -i s/a/b/ a.go", **who))
         self.assertIsNone(self._guard(target, "", tool="Edit", tool_input=code, session_id="normal"))
-        self.assertNotIn('"edit"', _files(("copilot",))[".github/agents/forge-orchestrator.agent.md"])
+        orchestrator_file = _files(("copilot",))[".github/agents/forge-orchestrator.agent.md"]
+        self.assertIn('"edit"', orchestrator_file)  # to save reviews; the hook limits the paths
+        self.assertIn("Save each review there", orchestrator_file)
 
     def test_doctor_names_one_cause_and_one_fix(self) -> None:
         target = self._install()

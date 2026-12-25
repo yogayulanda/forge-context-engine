@@ -130,6 +130,8 @@ Do not start it with `--allow-all-tools` in a repository that matters: the guard
 
 What was tested: Copilot CLI 1.0.81, 1.0.93, 1.0.106, and 1.0.129 on Linux with a scripted stand-in for the model. All five agents load, each role's guard blocks what the table says, and the reviewer has no edit tool. Not tested yet: a full run with a real Copilot model, Windows PowerShell, and Copilot in VS Code.
 
+All workers use the model of your session. To let another model review the code, run `/subagents` in Copilot and choose a model for `forge-reviewer`. The choice is saved in your own Copilot settings, so `forge update` does not change it.
+
 Copilot has no turn limit per worker, unlike `maxTurns` in Claude Code. To cap the cost of a run, use Copilot's `--max-ai-credits`.
 
 `run.worker: cli` with Copilot CLI as an external worker stays unverified. You do not need it here; keep the default `run.worker: subagent`.
