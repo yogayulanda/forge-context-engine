@@ -14,7 +14,7 @@ applies_when: always for the tester; for the reviewer when a test report exists
 
 # Specialty: Testing
 
-Overlay for `forge-orchestrate`: a worker reads `Load` and its own `As <role>` section only. It never changes the role's steps, gates, stop conditions, or limits.
+Overlay for every Forge mode that plans, changes, or reviews code: read `Load` and your own `As <role>` section only. It never changes the role's steps, gates, stop conditions, or limits.
 
 To customize, copy this file to `.forge/agents/testing.md` and edit the copy; it wins and `forge update` never touches it. Fill in the `Team settings` there.
 

@@ -15,6 +15,7 @@ updated: 2026-10-15
 ## include
 - Approved ECP
 - `.forge/context/00-index.md`, then only the files its read paths name for this task
+- The specialty files that match the change (`Coding standards` in `.forge/adapter.md`)
 
 ## on_demand
 - `.forge/context/14-decisions-assumptions-and-constraints.md`, `.forge/context/99-open-questions.md`

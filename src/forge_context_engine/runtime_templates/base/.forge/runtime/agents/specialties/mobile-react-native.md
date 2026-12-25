@@ -14,7 +14,7 @@ applies_when: the mobile change touches React Native code (`react-native` in `pa
 
 # Specialty: Mobile React Native
 
-Overlay for `forge-orchestrate`: a worker reads `Load` and its own `As <role>` section only. It never changes the role's steps, gates, stop conditions, or limits.
+Overlay for every Forge mode that plans, changes, or reviews code: read `Load` and your own `As <role>` section only. It never changes the role's steps, gates, stop conditions, or limits.
 
 To customize, copy this file to `.forge/agents/mobile-react-native.md` and edit the copy; it wins and `forge update` never touches it.
 

@@ -68,6 +68,15 @@ An error or incident starts with `ask` to find the cause. A plain request alone 
 
 If the `.forge/context` files you need still hold only headings and placeholders, say so once, suggest running `forge-init`, and continue from the code.
 
+## Coding standards
+
+`plan`, `implementation`, `execute`, and `review` use the specialty files (`backend`, `backend-go`, `frontend`, and others), with or without `forge-orchestrate`. Workers of `forge-orchestrate` skip this section: their role prompt has the same step.
+
+1. Before you plan, change, or review code or tests, run `grep -sH '^applies_when:' .forge/agents/*.md .forge/runtime/agents/specialties/*.md` and match the result to the files in scope. A file in `.forge/agents/` wins over the same name.
+2. Print only `Load` and the section for your mode, all files in one command: `awk '/^## /{p=/^## (Load|As executor)/} p' <paths>`. Use `As planner` for `plan` and `implementation`, `As executor` for `execute`, and `As reviewer` for `review`.
+3. When you write or run tests, also print `Team settings` and `As tester` of `testing`.
+4. Name the files you used in your reply, for example `Standards: backend, backend-go`, or say that none matched.
+
 ## Bootstrap
 
 1. Read `.forge/forge.config.yaml`.

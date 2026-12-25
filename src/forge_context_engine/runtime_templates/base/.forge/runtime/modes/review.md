@@ -16,6 +16,7 @@ updated: 2026-12-25
 - Git diff / changed files
 - `policy` block in `.forge/forge.config.yaml`
 - `.forge/context/00-index.md`, then only the files its read paths name for this task
+- The specialty files that match the change (`Coding standards` in `.forge/adapter.md`)
 
 ## on_demand
 - `.forge/runtime/meta/security/branch-review.md` and `.forge/runtime/agents/specialties/security.md`, when `risk check` below matches

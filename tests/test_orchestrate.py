@@ -907,5 +907,41 @@ class RequestBriefTests(unittest.TestCase):
         self.assertIn("Copy `Executor rules` and `Done when`", planner)
 
 
+class CodingStandardsCoverageTests(unittest.TestCase):
+    """Every path that plans, changes, tests, or reviews code must reach the specialty files."""
+
+    def setUp(self) -> None:
+        self.templates = iter_template_files("base")
+        prefix = ".forge/runtime/agents/specialties/"
+        self.specialties = {p[len(prefix):-3]: t for p, t in self.templates.items() if p.startswith(prefix)}
+
+    def test_modes_load_standards_without_orchestrate(self) -> None:
+        for mode in ("plan", "implementation", "execute", "review"):
+            include = self.templates[f".forge/runtime/modes/{mode}.md"].split("## include\n", 1)[1].split("\n## ", 1)[0]
+            self.assertIn("`Coding standards` in `.forge/adapter.md`", include, mode)
+        section = self.templates[".forge/adapter.md"].split("## Coding standards\n", 1)[1].split("\n## ", 1)[0]
+        for needle in ("grep -sH '^applies_when:'", "`As planner`", "`As executor`", "`As reviewer`", "`As tester`"):
+            self.assertIn(needle, section)
+
+    def test_every_worker_finds_standards_when_none_are_passed(self) -> None:
+        for role in ("planner", "executor", "reviewer"):
+            self.assertIn("grep -sH '^applies_when:'", self.templates[f".forge/runtime/agents/forge-{role}.md"], role)
+        self.assertIn("When you get no `testing` path", self.templates[".forge/runtime/agents/forge-tester.md"])
+        self.assertIn("specialties/tech-lead.md", self.templates[MODE].split("## on_demand", 1)[0])
+
+    def test_each_specialty_has_a_section_per_declared_role(self) -> None:
+        for name, text in self.specialties.items():
+            roles = re.search(r"^applies_to: \[(.+)\]$", text, re.M).group(1).split(", ")
+            self.assertEqual(sorted(roles), sorted(re.findall(r"^## As (\w+)$", text, re.M)), name)
+            if "planner" in roles:
+                self.assertIn("executor", roles, name)
+
+    def test_security_standard_does_not_need_a_plan(self) -> None:
+        applies = re.search(r"^applies_when: (.+)$", self.specialties["security"], re.M).group(1)
+        self.assertNotIn("SDD", applies)
+        path = self.templates[MODE].split("## uncommitted changes review", 1)[1].split("\n## ", 1)[0]
+        self.assertIn("plus a security reviewer", path.split("\n5. ", 1)[1])
+
+
 if __name__ == "__main__":
     unittest.main()

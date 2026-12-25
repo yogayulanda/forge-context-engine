@@ -14,6 +14,7 @@ updated: 2026-10-15
 
 ## include
 - `.forge/context/00-index.md`, then only the files its read paths name for this task
+- The specialty files that match the change (`Coding standards` in `.forge/adapter.md`)
 - Approved plan or SDD
 
 ## on_demand
@@ -62,7 +63,7 @@ Execution Context Package (ECP) with:
 - Relevant evidence.
 - Exact files likely to change.
 - Task sequence.
-- Coding rules.
+- Coding rules, with the paths of the matching specialty files.
 - Safety / security constraints.
 - Acceptance criteria.
 - Validation commands.
