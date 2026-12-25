@@ -468,7 +468,7 @@ class OrchestrateHostInteractionTests(unittest.TestCase):
                 self.assertIn(f"`{stage}`", host, name)
             for phrase in (
                 "Host states: `progress`, `waiting_for_human`, `blocked`, `done`.",
-                "Mapping: `mr_opened` -> `done`; `awaiting_clarification`, `awaiting_sdd_approval`, `stopped`, "
+                "Mapping: `mr_opened`, `done_uncommitted` -> `done`; `awaiting_clarification`, `awaiting_sdd_approval`, `stopped`, "
                 "`review_unresolved` -> `waiting_for_human`; `blocked_by_environment` -> `blocked`.",
                 "Forge status values do not change.",
                 "one open question at a time",
@@ -486,6 +486,7 @@ class OrchestrateHostInteractionTests(unittest.TestCase):
             f"- `{s}`"
             for s in (
                 "mr_opened",
+                "done_uncommitted",
                 "awaiting_clarification",
                 "awaiting_sdd_approval",
                 "stopped",
@@ -735,6 +736,20 @@ class CopilotOrchestrateTests(unittest.TestCase):
         # A worker cannot switch to the wider orchestrator role later.
         self._guard(target, "git tag --list forge-guard", session_id="forge-executor")
         self.assertIsNotNone(self._guard(target, "git commit -m x", session_id="forge-executor"))
+
+    def test_uncommitted_changes_can_be_reviewed_and_fixed(self) -> None:
+        files = _files(("copilot",))
+        path = files[".forge/runtime/modes/orchestrate.md"].split("## uncommitted changes review\n")[1].split("\n## ")[0]
+        for term in ("dirty-tree and protected-branch stops do not apply", "`git stash create`", "is Gate 1 for exactly the named findings", "`done_uncommitted`", "never undo the human's own changes"):
+            self.assertIn(term, path)
+        for role in ("executor", "tester", "reviewer"):
+            self.assertIn("Uncommitted changes review:", files[f".forge/runtime/agents/forge-{role}.md"])
+        target = self._install()
+        self._guard(target, "git tag --list forge-guard", session_id="main")
+        for command in ("git stash create", "git diff HEAD", "git status --porcelain", "git hash-object -- a.go"):
+            self.assertIsNone(self._guard(target, command, session_id="main"), command)
+        for command in ("git diff HEAD", "git status --porcelain"):
+            self.assertIsNone(self._guard(target, command, session_id="r", agent_type="forge-reviewer"), command)
 
     def test_check_works_with_common_extras(self) -> None:
         target = self._install()

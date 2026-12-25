@@ -27,6 +27,7 @@ Independent review of the executed change.
 - SDD path, ECP path, execution report path, test report path.
 - The diff (`git diff` against the branch base).
 - Prior review path on a fix round.
+- Uncommitted changes review: no SDD, ECP, or reports; review `git diff HEAD` plus untracked files, or `git diff <base>` when you get a `<base>` after a fix.
 
 Do not use the executor's conversation or reasoning.
 

@@ -99,6 +99,8 @@ The guard is a repository hook, `.github/hooks/forge-git-guard.json`. It sees ev
 | planner, executor, tester | also `git commit`, every `git push`, `reset`, `checkout`, `stash`, and similar |
 | reviewer | also `git add`, `fetch`, `pull`, and `gh pr create`; it has no edit tool |
 
+To review work you have not committed, type `review my uncommitted changes`, then reply for example `fix 1 and 3`. Nothing is committed or stashed.
+
 After `forge update`, close Copilot and start a new session. An open session keeps the old orchestrator instructions, and `/clear` leaves the orchestrator agent, so plain Copilot answers from then on.
 
 If the guard check fails, this prints the most likely cause and one fix:

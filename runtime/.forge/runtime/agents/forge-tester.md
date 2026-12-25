@@ -28,6 +28,7 @@ Test the change independently of the executor. Write integration and end-to-end 
 - ECP path (files changed, validation commands).
 - The diff (`git diff` against the branch base), to know which entry points changed.
 - Prior test report path on a fix round.
+- Uncommitted changes review: the saved review replaces the SDD and ECP; test its approved findings.
 
 Do not use the executor's conversation, reasoning, or unit tests as the definition of correct behavior.
 

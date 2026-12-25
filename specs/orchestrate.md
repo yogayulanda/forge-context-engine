@@ -95,6 +95,8 @@ The orchestrator stops, does not commit or push, leaves changes uncommitted on t
 - the staged files differ from the ECP-scope files, the tester's added test files, and the report `Artifacts` table paths;
 - the full test suite is red after the fix rounds.
 
+A review of uncommitted changes, and the fix of its findings, is a separate path (`uncommitted changes review` in the mode file). There the dirty tree is the input, so the dirty-tree and protected-branch stops do not apply. The human's reply that names the findings is Gate 1. The run ends with `done_uncommitted`: nothing is staged, committed, stashed, or pushed.
+
 ## 6a. Git guard
 
 Some stops are enforced by a script instead of the agent's judgment. `.forge/runtime/hooks/forge_git_guard.py` runs as a Claude Code `PreToolUse` hook on Bash and blocks with exit code 2:
@@ -133,7 +135,7 @@ Worker handoff (all `run.worker` values): `cli` and `host` dispatch send a `FORG
 Optional. A host may give the orchestrator a status-report tool, a question tool, or both; each works on its own, and without them the run stops and waits as in sections 4b and 5. The host defines the tool names and shapes; Forge ships no tool code.
 
 - Stage IDs: `clarify`, `sdd`, `ecp`, `execute`, `test`, `review`, `publish`. Every report step line carries one.
-- Host states: `progress`, `waiting_for_human`, `blocked`, `done`. Mapping: `mr_opened` -> `done`; `awaiting_clarification`, `awaiting_sdd_approval`, `stopped`, `review_unresolved` -> `waiting_for_human`; `blocked_by_environment` -> `blocked`. Forge statuses (section 10) do not change.
+- Host states: `progress`, `waiting_for_human`, `blocked`, `done`. Mapping: `mr_opened`, `done_uncommitted` -> `done`; `awaiting_clarification`, `awaiting_sdd_approval`, `stopped`, `review_unresolved` -> `waiting_for_human`; `blocked_by_environment` -> `blocked`. Forge statuses (section 10) do not change.
 - Questions: one open question at a time, in plan order, each with 2 to 4 short option labels and exactly one recommended label. A free-text answer is valid and recorded under `Confirmed Decisions`.
 - Gate 1 through the question tool: one question with `Approve <SDD path>` and `Stop`, and no recommended or default option; only `Approve` continues, meaning the selected `Approve <SDD path>` option, never free text that reads like approval. An answer the host picked by default, by preselection, or on expiry counts as a timeout, never as `Approve`. Free text or a timeout stops with `awaiting_sdd_approval`. Clarification questions never show an `Approve <SDD path>` option, and a clarification answer is never Gate 1 approval.
 - Timeout: the orchestrator reports `waiting_for_human` with the open question, lists the answers received so far in the report `Note`, stops with `awaiting_clarification` or `awaiting_sdd_approval`, and ends the turn; resume follows the mode's `next mode transitions`.
@@ -152,7 +154,7 @@ When an orchestrator session is lost mid-run, the human re-invokes `forge-orches
 
 ## 10. Statuses
 
-`mr_opened`, `awaiting_clarification`, `awaiting_sdd_approval`, `stopped`, `review_unresolved`, `blocked_by_environment`.
+`mr_opened`, `done_uncommitted`, `awaiting_clarification`, `awaiting_sdd_approval`, `stopped`, `review_unresolved`, `blocked_by_environment`.
 
 ## 11. Validation
 
