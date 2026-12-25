@@ -147,7 +147,7 @@ def check(command: str, role: str, cwd: str, protected: set[str], rules: dict) -
                 targets = (targets - {"HEAD", "@"}) | ({current} if current else set())
             hit = targets & protected
             if hit:
-                return f"push to protected branch {sorted(hit)[0]} is forbidden; push the forge/ feature branch only"
+                return f"push to protected branch {sorted(hit)[0]} is forbidden; push the feature branch only"
     return None
 
 

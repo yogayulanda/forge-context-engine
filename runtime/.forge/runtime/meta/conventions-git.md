@@ -24,8 +24,10 @@ Load this file only when a tool creates a branch, writes a commit message, or wr
 - The same slug names the branch and every artifact of the run.
 
 ## Branch
-- `git.branch_pattern`, default `forge/{date}-{slug}`. Placeholders: `{date}` (`YYYY-MM-DD`), `{slug}`, `{ticket}`.
-- `{ticket}` is the ticket ID named in the request, kept as written (`PAY-123`). When the request names none, drop `{ticket}` and one separator next to it: `forge/{ticket}-{slug}` becomes `forge/{slug}`. Never invent a ticket ID.
+- `git.branch_pattern`, default `{type}/{ticket}-{slug}`, for example `feature/PAY-123-add-transfer-limit`. Placeholders: `{type}`, `{ticket}`, `{slug}`, `{date}` (`YYYY-MM-DD`).
+- `{type}` comes from the change type: `feat` -> `feature`, `fix` -> `fix`, `refactor` -> `refactor`, anything else -> `chore`.
+- `{ticket}` is the ticket ID from the SDD `Ticket` field, or from the request before the SDD exists, kept as written. When there is none, drop `{ticket}` and one separator next to it: `feature/{ticket}-{slug}` becomes `feature/{slug}`. Never invent a ticket ID.
+- The branch name is short; the explanation of the change goes in the commit body and the MR/PR `Summary`.
 - The branch must not be a protected branch from `.forge/runtime/meta/git-guard-rules.json` or the remote default branch.
 
 ## Commit message

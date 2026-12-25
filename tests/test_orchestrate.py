@@ -625,7 +625,7 @@ class GitConventionsTests(unittest.TestCase):
 
     def test_config_git_block_in_template_and_rendered_config(self) -> None:
         block = 'git:\n'
-        keys = ('  branch_pattern: "forge/{date}-{slug}"\n', "  commit_style: auto\n", "  commit_scopes: []\n")
+        keys = ('  branch_pattern: "{type}/{ticket}-{slug}"\n', "  commit_style: auto\n", "  commit_scopes: []\n")
         for config in (self.templates[".forge/forge.config.yaml"], _files(("codex",))[".forge/forge.config.yaml"]):
             self.assertIn(block, config)
             for key in keys:
@@ -643,6 +643,26 @@ class GitConventionsTests(unittest.TestCase):
         self.assertIn("with name, version, reason, and license", self.templates[agents + "forge-planner.md"])
         self.assertIn("A dependency the SDD does not list is outside scope.", self.templates[agents + "forge-executor.md"])
         self.assertIn("is MAJOR.", self.templates[agents + "forge-reviewer.md"])
+
+    def test_branch_rename_after_gate_1_uses_sdd_ticket(self) -> None:
+        self.assertIn("Record `Ticket: <ID>` in the SDD header", self.templates[".forge/runtime/agents/forge-planner.md"])
+        self.assertIn("3a. Branch name: after Gate 1 passes", self.templates[MODE])
+        self.assertIn("`git branch -m <new name>`", self.templates[MODE])
+        self.assertIn("default `{type}/{ticket}-{slug}`", self.templates[self.PATH])
+
+    def test_adapter_writing_style_section(self) -> None:
+        adapter = self.templates[".forge/adapter.md"]
+        self.assertIn("## Writing style", adapter)
+        self.assertIn("junior developer", adapter)
+        self.assertIn("set `id` for Bahasa Indonesia", adapter)
+
+    def test_backend_overlays_cover_tracing_migration_and_structure(self) -> None:
+        backend = self.templates[".forge/runtime/agents/specialties/backend.md"]
+        for phrase in ("correlation ID", "expand-contract", "graceful", "one HTTP or gRPC client per dependency", "Never mock the code under test"):
+            self.assertIn(phrase, backend)
+        go = self.templates[".forge/runtime/agents/specialties/backend-go.md"]
+        for phrase in ("https://go.dev/doc/effective_go", "https://go.dev/wiki/CodeReviewComments", "clarity, simplicity, concision, maintainability, consistency"):
+            self.assertIn(phrase, go)
 
 
 if __name__ == "__main__":
