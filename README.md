@@ -26,11 +26,13 @@ Forge is a set of files plus a small CLI. It is not a hosted service, a CI/CD sy
    forge init --tools claude,copilot
    ```
 
-3. Ask your AI tool a first question:
+3. Open your AI tool in that folder and let it fill the project context. A new install has only empty templates:
 
    ```text
-   Use Forge ask mode to explain how this service handles retries.
+   Use Forge init mode to fill .forge/context from this repository.
    ```
+
+4. Work as usual. You do not have to name a mode: a question is answered with evidence, and a code change starts with a plan that waits for your approval.
 
 [Getting Started](docs/getting-started.md) has the full setup, and [First Workflow](docs/first-workflow.md) walks through one change from question to review.
 

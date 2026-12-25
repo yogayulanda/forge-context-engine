@@ -297,6 +297,10 @@ MESSAGES = {
             "Existing Forge runtime detected in {target} without a manifest. "
             "Use `forge update --tools {tools}` to adopt and change enabled tools."
         ),
+        "init_next_step": (
+            "Next step: open your AI tool in this folder and ask: "
+            "Use Forge init mode to fill .forge/context from this repository."
+        ),
         "init_conflicts": "Initialization stopped with conflicts. No existing files were overwritten.",
         "no_runtime": "No Forge runtime detected in {target}. Run `forge init` or `forge init --workspace` first.",
         "adoption_detected_narrower": (
@@ -370,6 +374,10 @@ MESSAGES = {
         "runtime_without_manifest_tools": (
             "Runtime Forge sudah ada di {target} tanpa manifest. "
             "Gunakan `forge update --tools {tools}` untuk adopt sekaligus mengubah tool yang aktif."
+        ),
+        "init_next_step": (
+            "Langkah berikutnya: buka AI tool di folder ini dan minta: "
+            "Use Forge init mode to fill .forge/context from this repository."
         ),
         "init_conflicts": "Inisialisasi dihentikan karena ada konflik. File yang sudah ada tidak ditimpa.",
         "no_runtime": "Runtime Forge tidak ditemukan di {target}. Jalankan `forge init` atau `forge init --workspace` terlebih dahulu.",
@@ -632,6 +640,8 @@ def run_init(
         selected_tools=selected_tools,
         mode="manifest",
     )
+    if not dry_run:
+        print(_msg(UI_LANGUAGE_EN, "init_next_step"))
     return 0
 
 

@@ -2,7 +2,7 @@
 
 GitHub Copilot enters Forge through repository instructions plus repo-local Forge skill exports.
 
-Copilot support is opt-in. Default target-repo output includes `AGENTS.md`, `.github/copilot-instructions.md`, `.github/skills/**/SKILL.md`, `.github/agents/forge-*.agent.md`, and `.forge/skills/**/SKILL.md`. Claude files remain optional and are installed only when Claude is selected.
+Copilot support is opt-in. Copilot output is `.github/copilot-instructions.md`, `.github/skills/**/SKILL.md`, `.github/agents/forge-*.agent.md`, and `.forge/skills/**/SKILL.md`. `AGENTS.md` is installed only with Codex or OpenCode; Copilot does not need it, because it loads `.github/copilot-instructions.md` by itself.
 
 ## How Invocation Works
 

@@ -35,6 +35,9 @@ Fixed and tightened before the first real-repository trial:
 - Orchestrate workers print only their own section of a specialty overlay. The planner picks specialties before writing the SDD, so the `As planner` rules now apply; it used to pick them afterwards.
 - `forge-orchestrate` runs in GitHub Copilot CLI: `--tools copilot` installs five agents in `.github/agents/`, each with the git guard for its role. Start with `copilot --agent forge-orchestrator`.
 - The orchestrator passes the request word for word. The planner writes a `Request brief` first, using `.forge/runtime/agents/request-types.md` (feature, bugfix, dead-code, refactor, performance, dependency, other).
+- Fixed: with `--tools copilot`, the Copilot entry file told Copilot to read `AGENTS.md`, which that install does not create. It now points only to `.forge/adapter.md`.
+- Requests that do not name Forge or a mode now follow the workflow too: `Plain requests` in `.forge/adapter.md` maps them to a mode, and all entry files point to it.
+- `forge init` ends with the next step: fill `.forge/context` with `forge-init`.
 
 Added security scan guidance:
 
