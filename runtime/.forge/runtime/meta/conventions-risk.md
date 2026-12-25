@@ -9,7 +9,7 @@ evidence:
   - { type: doc, ref: ../../../../specs/mode-invocation.md }
   - { type: doc, ref: ../../../FORGE-CONTEXT-ARCHITECTURE.md }
 owner: forge-context-engine
-updated: 2026-06-03
+updated: 2026-12-25
 ---
 
 # Risk, Governance & Secret Safety Conventions
@@ -58,6 +58,18 @@ Relevant modes should surface risk in these areas when the task touches them: PI
 | `LOW` | Reversible, local, no contract/security/data correctness impact. | AI may continue with a proposed default. |
 | `MEDIUM` | Operational behavior, config, or runtime behavior. | Orchestrator may choose only when configured; otherwise needs confirmation. |
 | `HIGH` | Security/compliance, PII/secrets, financial correctness, destructive migration, production topology, contract authority, or rollback-risky change. | Requires human confirmation; automation stops with `NEEDS_HUMAN_APPROVAL`. |
+
+---
+
+## Source Exposure
+
+Code an AI tool reads may be sent to that tool's provider. Load this section before a repository-wide scan, or before a command that contacts another service.
+
+- Use only an AI tool the repository owner has approved for this source code, including its agent mode. If approval is unknown, ask the human before reading beyond the current task.
+- Recommend a local secret scan (for example `gitleaks git --redact .`) before a repository-wide scan. If raw secrets are found, stop and recommend removal and rotation first.
+- State what a command sends out before running it. `npm audit`, for example, sends package names and versions, including internal ones, to the configured registry. Skip it or use an internal registry when those names are sensitive.
+- Do not install scanners or send code to a new service without human approval.
+- Security findings describe how to attack the system. Keep them in chat or `.forge/temp/` by default, and never commit them to a public repository.
 
 ---
 

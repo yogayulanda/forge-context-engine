@@ -1107,7 +1107,7 @@ def _build_init_files(
         files[COPILOT_TEMPLATE_PATH] = read_template("base", COPILOT_TEMPLATE_PATH)
         files.update(
             {
-                _map_copilot_skill_path(rel): content
+                _map_copilot_skill_path(rel): _render_copilot_skill(rel, content)
                 for rel, content in template_files.items()
                 if rel.startswith(TEMPLATE_SKILLS_PREFIX)
             }
@@ -1510,6 +1510,15 @@ def _map_copilot_skill_path(relative_path: str) -> str:
 
 
 def _render_opencode_skill(relative_path: str, content: str) -> str:
+    return _render_skill_frontmatter(relative_path, content, extra="compatibility: opencode\n")
+
+
+def _render_copilot_skill(relative_path: str, content: str) -> str:
+    # Copilot requires `name` and `description` frontmatter in every SKILL.md.
+    return _render_skill_frontmatter(relative_path, content)
+
+
+def _render_skill_frontmatter(relative_path: str, content: str, extra: str = "") -> str:
     if content.startswith("---\n"):
         return content
 
@@ -1523,7 +1532,7 @@ def _render_opencode_skill(relative_path: str, content: str) -> str:
         "---\n"
         f"name: {skill_name}\n"
         f"description: {description}\n"
-        "compatibility: opencode\n"
+        f"{extra}"
         "---\n\n"
         f"{content.lstrip()}"
     )

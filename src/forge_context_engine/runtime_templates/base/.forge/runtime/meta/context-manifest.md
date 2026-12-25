@@ -57,6 +57,7 @@ Load based on task type. Do not load all for every task.
 | `.forge/runtime/meta/conventions-validation.md` | Validation statuses, prerequisite checks, testing/review conventions |
 | `.forge/runtime/meta/conventions-risk.md` | Governance, risk levels, secret safety, approval-sensitive decisions |
 | `.forge/runtime/meta/conventions-language.md` | Language consistency, naming, reference stability, engineering style |
+| `.forge/runtime/meta/security/*` | `security-scan` scenario, or `review` of a security-sensitive change; one file at a time |
 
 ## Selective (Per Mode)
 

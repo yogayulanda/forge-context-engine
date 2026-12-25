@@ -52,6 +52,7 @@ Do not broad-load `.forge/context`.
 | `forge-test` | Scenario compatibility: validation guidance |
 | `forge-incident` | Scenario compatibility: diagnosis |
 | `forge-refactor` | Scenario compatibility: behavior-preserving cleanup |
+| `forge-security-scan` | Scenario: read-only security scan of existing code |
 
 ## Safety
 

@@ -47,6 +47,7 @@ Scenario compatibility skills:
 | Validation-focused work | `forge-test` | `execute` / `review` |
 | Incident/regression diagnosis | `forge-incident` | `ask` / `plan` / `implementation` / `execute` / `review` |
 | Behavior-preserving cleanup | `forge-refactor` | `plan` / `implementation` / `execute` / `review` |
+| Read-only security scan of existing code | `forge-security-scan` | `ask` / `plan` / `implementation` / `execute` / `review` |
 
 For `execute`, the `forge-execute` skill requires an approved ECP, stops on unclear scope, stops on policy/high-risk decisions without human approval, and reports validation honestly.
 

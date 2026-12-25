@@ -90,10 +90,13 @@ class ToolSelectionTests(unittest.TestCase):
         self.assertIn(".github/copilot-instructions.md", files)
         self.assertIn(".github/skills/forge-update-context/SKILL.md", files)
         self.assertIn(".github/skills/forge-verify-context/SKILL.md", files)
-        self.assertEqual(
-            files[".github/skills/forge-update-context/SKILL.md"],
-            files[".forge/skills/forge-update-context/SKILL.md"],
-        )
+        for rel_path, content in files.items():
+            if rel_path.startswith(".github/skills/") and rel_path.endswith("/SKILL.md"):
+                skill_name = rel_path.split("/")[2]
+                canonical = files[f".forge/skills/{skill_name}/SKILL.md"]
+                self.assertTrue(content.startswith(f"---\nname: {skill_name}\ndescription: "), rel_path)
+                self.assertTrue(content.endswith(canonical), rel_path)
+        self.assertIn(".github/skills/forge-security-scan/SKILL.md", files)
         self.assertNotIn(".github/prompts/forge-update-context.prompt.md", files)
 
     def test_base_templates_do_not_include_legacy_copilot_prompt_wrappers(self) -> None:
