@@ -65,7 +65,7 @@ def main() -> int:
             run_case("update preserves repo meta seed", lambda: case_update_preserves_repo_meta_seed(scratch / "preserve-meta"))
             run_case("workspace update preserves links", lambda: case_workspace_update_preserves_links(scratch / "workspace-preserve"))
             run_case("update preserves entrypoint user content", lambda: case_update_preserves_entrypoint_user_content(scratch / "preserve-entrypoint"))
-            run_case("update conflicts on modified managed", lambda: case_update_conflict(scratch / "conflict"))
+            run_case("update backs up modified managed", lambda: case_update_backs_up_edit(scratch / "conflict"))
             run_case("adoption dry-run", lambda: case_adoption_dry_run(scratch / "adopt-dry"))
             run_case("adoption yes", lambda: case_adoption_yes(scratch / "adopt-yes"))
             run_case("adoption idempotent second dry-run", lambda: case_adoption_idempotent_second_dry_run(scratch / "adopt-idempotent"))
@@ -329,8 +329,8 @@ def case_update_preserves_repo_meta_seed(target: Path) -> None:
     assert_ok(result)
     assert_contains(glossary.read_text(encoding="utf-8"), "repo-term")
     assert_contains(index.read_text(encoding="utf-8"), "Owner: squad.repo")
-    assert_not_contains(result.stdout, ".forge/context/98-glossary.md - managed file modified locally")
-    assert_not_contains(result.stdout, ".forge/context/00-index.md - managed file modified locally")
+    assert_not_contains(result.stdout, ".forge/context/98-glossary.md was edited here")
+    assert_not_contains(result.stdout, ".forge/context/00-index.md was edited here")
 
 
 def case_workspace_update_preserves_links(target: Path) -> None:
@@ -366,17 +366,17 @@ def case_update_preserves_entrypoint_user_content(target: Path) -> None:
     assert_contains(result.stdout, "content outside it was preserved")
 
 
-def case_update_conflict(target: Path) -> None:
+def case_update_backs_up_edit(target: Path) -> None:
     run_cli(["init", "--yes", "--target", str(target)])
     managed = target / ".forge" / "runtime" / "meta" / "conventions.md"
     managed.write_text("LOCAL MOD\n", encoding="utf-8")
-    result = run_cli(["update", "--yes", "--target", str(target)], check=False)
-    assert_nonzero(result)
-    assert_contains(result.stdout, "Conflicts: 1")
-    assert_contains(result.stdout, "Conflict resolution guidance:")
-    assert_contains(result.stdout, "Reason: this Forge-managed file differs from the last recorded managed hash")
-    assert_contains(result.stdout, "git diff -- .forge/runtime/meta/conventions.md")
-    assert_contains(result.stdout, "Update stopped with conflicts.")
+    result = run_cli(["update", "--yes", "--target", str(target)])
+    assert_ok(result)
+    assert_contains(result.stdout, "Conflicts: 0")
+    assert_contains(result.stdout, ".forge/runtime/meta/conventions.md was edited here")
+    assert_not_contains(managed.read_text(encoding="utf-8"), "LOCAL MOD")
+    backups = list((target / ".forge/temp/update-backup").glob("*/.forge/runtime/meta/conventions.md"))
+    assert_contains(backups[0].read_text(encoding="utf-8"), "LOCAL MOD")
 
 
 def case_adoption_dry_run(target: Path) -> None:
@@ -591,7 +591,7 @@ def case_newline_only_managed_drift_stays_unchanged(target: Path) -> None:
     result = run_cli(["update", "--dry-run", "--target", str(target)])
     assert_ok(result)
     assert_contains(result.stdout, ".forge/runtime/modes/verify-context.md - already current")
-    assert_not_contains(result.stdout, ".forge/runtime/modes/verify-context.md - managed file modified locally")
+    assert_not_contains(result.stdout, ".forge/runtime/modes/verify-context.md was edited here")
 
 
 def case_ui_language_id(target: Path) -> None:

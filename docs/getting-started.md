@@ -175,7 +175,6 @@ Use the smallest matching entrypoint:
 Existing or legacy repo adoption guidance:
 - if Forge files already exist without `.forge/forge-install.yaml`, `forge update` is the adoption path
 - adoption preserves user-owned context and local-only directories
-- adoption may stop on locally modified managed files so you can review them instead of losing changes
 - `forge update --dry-run` reports detected profile, detected context layout (`legacy-v1`, `v2`, `mixed`, or `empty-or-unknown`), and that migration is not applied automatically
 - mixed legacy/v2 context layouts are preserved as-is; Forge does not auto-clean them up
 - `forge migrate-context --dry-run` previews direct migration, archives nothing, and writes nothing
@@ -307,7 +306,7 @@ Short rule:
 - Legacy config migration
   If update detects an older config shape, Forge backs up the old file as `.forge/forge.config.legacy.yaml` before writing the current managed config.
 - Managed file conflict
-  Edits to `.forge/forge.config.yaml` and `.forge/workspace.yaml` are kept and do not stop the update. For any other locally modified managed file, Forge stops instead of overwriting it. Keep your edits, inspect the conflicting file, and decide whether to preserve or replace it.
+  Edits to `.forge/forge.config.yaml` and `.forge/workspace.yaml` are kept and do not stop the update. Any other Forge file you edited is saved to `.forge/temp/update-backup/` and then refreshed. When another conflict stops the update, no file is changed.
 - Wrapper already exists
   Forge can adopt an existing Forge-like wrapper and avoid duplicating the managed block. Check the update report to confirm adoption.
 - `forge update --dry-run` still shows changes
