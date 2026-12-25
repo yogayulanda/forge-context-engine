@@ -54,6 +54,7 @@ forge_context_engine = [
   "runtime_templates/**/skills/**/*.yaml",
   "runtime_templates/**/skills/**/*.txt",
   "runtime_templates/**/.github/**/*.md",
+  "runtime_templates/**/.github/**/*.json",
   "runtime_templates/**/.github/**/*.yaml",
   "runtime_templates/**/.github/**/*.txt",
 ]

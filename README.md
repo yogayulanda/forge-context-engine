@@ -26,11 +26,13 @@ Forge is a set of files plus a small CLI. It is not a hosted service, a CI/CD sy
    forge init --tools claude,copilot
    ```
 
-3. Ask your AI tool a first question:
+3. Open your AI tool in that folder and let it fill the project context. A new install has only empty templates:
 
    ```text
-   Use Forge ask mode to explain how this service handles retries.
+   Use Forge init mode to fill .forge/context from this repository.
    ```
+
+4. Work as usual. You do not have to name a mode: a question is answered with evidence, and a code change starts with a plan that waits for your approval.
 
 [Getting Started](docs/getting-started.md) has the full setup, and [First Workflow](docs/first-workflow.md) walks through one change from question to review.
 
@@ -77,7 +79,7 @@ Not sure which one fits? See [Mode Selection](docs/mode-selection.md).
 | Tool | Example | Entry file |
 |---|---|---|
 | Claude Code | `/forge-plan` | `CLAUDE.md`, `.claude/` |
-| GitHub Copilot | `/forge-plan` | `.github/copilot-instructions.md`, `.github/skills/`, `.github/agents/` |
+| GitHub Copilot | `/forge-plan` | `.github/copilot-instructions.md`, `.github/skills/`, `.github/agents/`, `.github/hooks/` |
 | Codex | `$forge-plan` | `AGENTS.md` |
 | OpenCode | `Use Forge plan mode for ...` | `AGENTS.md`, `.opencode/skills/` |
 
@@ -108,7 +110,7 @@ Rules it follows:
 - Review and test findings are fixed in at most 2 rounds. After that it stops and reports.
 - It pushes a feature branch and opens a PR/MR. It never merges, tags, or deploys.
 
-Status: tested by contract tests and used on this repository, not yet proven on a large production repository. A git guard hook blocks pushes to the default branch and merges. On Claude Code, [register it once](docs/adapters/claude.md) for your main session. On [Copilot CLI](docs/adapters/github-copilot.md) it is part of the agent.
+Status: tested by contract tests and used on this repository, not yet proven on a large production repository. A git guard hook blocks pushes to the default branch and merges. On Claude Code, [register it once](docs/adapters/claude.md) for your main session. On [Copilot CLI](docs/adapters/github-copilot.md) it is installed with Forge; the run starts by checking that it works.
 
 ## Coding Standards
 

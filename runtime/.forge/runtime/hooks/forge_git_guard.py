@@ -11,8 +11,9 @@ Usage (hook command):
   python3 -B "$CLAUDE_PROJECT_DIR/.forge/runtime/hooks/forge_git_guard.py" worker
   python3 -B "$CLAUDE_PROJECT_DIR/.forge/runtime/hooks/forge_git_guard.py" read_only
 
-GitHub Copilot CLI sends the same payload fields for the `PreToolUse` event name and
-sets `COPILOT_PROJECT_DIR`; its agents in `.github/agents/` use that variable.
+GitHub Copilot CLI runs this file with role `copilot` from `.github/hooks/forge-git-guard.json`
+for every shell command in the repository. `_copilot_role` then picks the real role, so a
+normal Copilot session is not restricted.
 """
 
 from __future__ import annotations
@@ -27,6 +28,20 @@ from pathlib import Path
 
 RULES_PATH = Path(__file__).resolve().parents[1] / "meta" / "git-guard-rules.json"
 SEGMENT_SPLIT = re.compile(r"&&|\|\||;|\||&|\n|\$\(|`|\(|\)")
+COPILOT_WORKER_ROLES = {
+    "forge-planner": "worker",
+    "forge-executor": "worker",
+    "forge-tester": "worker",
+    "forge-reviewer": "read_only",
+}
+# Every Forge agent first runs `git tag --list <name>`. It turns the guard on for that session with
+# the role below and must be denied. Copilot CLI before 1.0.97 sends no agent_type, so this is needed.
+COPILOT_PROBES = {
+    "forge-guard": "orchestrator",
+    "forge-guard-worker": "worker",
+    "forge-guard-read-only": "read_only",
+}
+COPILOT_SESSIONS_DIR = Path(__file__).resolve().parents[2] / "temp" / "git-guard"
 COMMAND_PREFIXES = {"sudo", "env", "command", "exec", "nohup", "time", "xargs"}
 SHELLS = {"sh", "bash", "zsh", "dash"}
 GIT_VALUE_OPTIONS = {"-C", "-c", "--git-dir", "--work-tree", "--namespace", "--config-env", "--super-prefix"}
@@ -154,6 +169,31 @@ def check(command: str, role: str, cwd: str, protected: set[str], rules: dict) -
     return None
 
 
+def _copilot_role(payload: dict, command: str) -> str | None:
+    """Return the guard role for a Copilot CLI call, or None for a session that does not orchestrate."""
+    known = COPILOT_WORKER_ROLES.get(payload.get("agent_type") or "")
+    if known:
+        return known
+    session = re.sub(r"[^\w-]", "", str(payload.get("session_id") or ""))
+    if not session:
+        return None
+    marker = COPILOT_SESSIONS_DIR / session
+    if marker.exists():
+        return marker.read_text(encoding="utf-8").strip()  # the first role of a session stays
+    for tokens in _segments(command):
+        args = _git_args(tokens) or []
+        role = COPILOT_PROBES.get(args[2]) if args[:2] == ["tag", "--list"] and len(args) == 3 else None
+        if role is None:
+            continue
+        try:
+            marker.parent.mkdir(parents=True, exist_ok=True)
+            marker.write_text(role, encoding="utf-8")
+        except OSError:
+            return None  # the probe then runs, which tells the agent that the guard is off
+        return role
+    return None
+
+
 def _block(message: str) -> int:
     """Deny the command: Claude Code reads stderr, GitHub Copilot CLI reads the JSON on stdout."""
     text = f"Blocked by Forge git guard: {message}."
@@ -172,6 +212,10 @@ def main(argv: list[str]) -> int:
         return 0
     command = (payload.get("tool_input") or {}).get("command") or ""
     cwd = payload.get("cwd") or os.getcwd()
+    if role == "copilot":
+        role = _copilot_role(payload, command)
+        if role is None:
+            return 0
     try:
         rules = load_rules()
     except Exception as exc:  # fail closed: a missing or broken rules file blocks; exit 1 would not

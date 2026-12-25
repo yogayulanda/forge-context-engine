@@ -572,7 +572,8 @@ def case_entrypoints_preserve_adapter_parity(target: Path) -> None:
         assert_contains(body, "Read `.forge/adapter.md` and follow it.")
         assert_contains(body, ".forge/context")
     assert_contains(copilot, "`.forge/adapter.md`")
-    assert_contains(copilot, "AGENTS.md")
+    # Copilot can be the only selected tool, so its entry file must not depend on AGENTS.md.
+    assert_not_contains(copilot, "AGENTS.md")
     for body in (agents, claude, copilot):
         assert_not_contains(body, "## Core lifecycle")
         assert_not_contains(body, "## Cross-tool output expectations")

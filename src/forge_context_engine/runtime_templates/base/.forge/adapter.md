@@ -50,11 +50,27 @@ verify-context | update-context
 
 Legacy names such as `planning`, `testing`, `incident`, and `refactor` are not active core modes. If present, they are legacy aliases or scenario guidance only.
 
+## Plain requests
+
+Most requests name no mode, for example "remove dead code" or "why does this retry twice". Choose the mode yourself and name it in one line:
+
+| The user wants | Start with |
+|---|---|
+| An explanation or a fact about the code | `ask` |
+| Any code change, also a small one | `plan` (a Quick Plan in chat when it is small and clear), then wait for approval |
+| To apply an ECP they approved | `execute` |
+| An opinion on a diff, branch, or MR/PR | `review` |
+| One request run from plan to MR/PR by agents, asked for in those words | `orchestrate` |
+
+An error or incident starts with `ask` to find the cause. A plain request is never approval for Gate 1 or Gate 2. Workers of `forge-orchestrate` skip this section: their role names the mode.
+
+If the `.forge/context` files you need still hold only headings and placeholders, say so once, suggest running `forge-init`, and continue from the code.
+
 ## Bootstrap
 
 1. Read `.forge/forge.config.yaml`.
 2. Apply `run.interaction`, `workflow.default_mode`, and `policy.require_human_confirmation_for`.
-3. Resolve the requested core mode or compatibility/scenario guidance and read only that contract file.
+3. Resolve the requested core mode or compatibility/scenario guidance and read only that contract file. When none is named, use `Plain requests` above.
 4. Open `.forge/context/00-index.md` and load only the context files its read paths name for the task. Without an index (legacy layout), pick the matching file by name under `.forge/context/`.
 5. Open `.forge/runtime/meta/conventions.md` only when the mode file leaves a rule unclear; it lists the scoped convention files.
 6. Use `.forge/runtime/meta/context-manifest.md` only when you do not know which file to open.

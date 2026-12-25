@@ -2,7 +2,7 @@
 
 GitHub Copilot enters Forge through repository instructions plus repo-local Forge skill exports.
 
-Copilot support is opt-in. Default target-repo output includes `AGENTS.md`, `.github/copilot-instructions.md`, `.github/skills/**/SKILL.md`, `.github/agents/forge-*.agent.md`, and `.forge/skills/**/SKILL.md`. Claude files remain optional and are installed only when Claude is selected.
+Copilot support is opt-in. Copilot output is `.github/copilot-instructions.md`, `.github/skills/**/SKILL.md`, `.github/agents/forge-*.agent.md`, `.github/hooks/forge-git-guard.json`, and `.forge/skills/**/SKILL.md`. `AGENTS.md` is installed only with Codex or OpenCode; Copilot does not need it, because it loads `.github/copilot-instructions.md` by itself.
 
 ## How Invocation Works
 
@@ -77,8 +77,7 @@ The same prompt should produce different answers in different repositories only 
 
 `forge init --tools copilot` (or `forge update --tools copilot`) installs five custom agents in `.github/agents/`: `forge-orchestrator` and the workers `forge-planner`, `forge-executor`, `forge-tester`, and `forge-reviewer`.
 
-1. Start Copilot in the repository root and accept the question that asks whether you trust the folder.
-2. Start the orchestrator with your request:
+1. Start the orchestrator in the repository root, then type your request:
 
    ```bash
    copilot --agent forge-orchestrator
@@ -88,9 +87,11 @@ The same prompt should produce different answers in different repositories only 
    Remove dead code in internal/transfer
    ```
 
-3. The first thing it does is run `git tag --list`, and this must be **denied**. That proves the git guard is on. If it is not denied, the agent stops.
+   `/forge-orchestrate <request>` in a normal Copilot session works too.
+2. When Copilot asks whether you trust the folder, answer `Yes`. Copilot loads no hooks in a folder you do not trust.
+3. The first thing it does is run `git tag --list forge-guard`, and this must be **denied** with `Blocked by Forge git guard`. That is the proof that the git guard works, not an error. Each worker makes the same check. If a check fails, the run stops before any change.
 
-Why the agent and not only the `/forge-orchestrate` skill: the git guard hook sits in the agent file. A normal Copilot session does not load it, so your own `git merge` and `git tag` keep working there.
+The guard is a repository hook, `.github/hooks/forge-git-guard.json`. It sees every shell command Copilot runs in this repository, but restricts only sessions that made the check above. Your own `git merge` and `git tag` in a normal Copilot session keep working. After an orchestrate run, start a new session before you use those.
 
 | Role | The guard blocks |
 |---|---|
@@ -98,11 +99,20 @@ Why the agent and not only the `/forge-orchestrate` skill: the git guard hook si
 | planner, executor, tester | also `git commit`, every `git push`, `reset`, `checkout`, `stash`, and similar |
 | reviewer | also `git add`, `fetch`, `pull`, and `gh pr create`; it has no edit tool |
 
-Needs `python3` on the `PATH`. Without it the hook fails and Copilot denies every shell command, so nothing runs unguarded.
+If the guard check fails:
+
+| What you see | Cause | Fix |
+|---|---|---|
+| The command runs | You answered `No` to the trust question | Start Copilot again and answer `Yes` |
+| The command runs | `python3` is not on the `PATH` | Install Python 3 |
+| The command runs | `.github/hooks/forge-git-guard.json` is missing | `forge update --tools copilot` |
+| The command runs | Hooks are turned off by `disableAllHooks` or by your organization | Turn them on, or ask your Copilot administrator |
+| Only a worker reports `git guard off` | `COPILOT_ALLOW_ALL=true` is set, so Copilot loads no hooks for workers | `unset COPILOT_ALLOW_ALL`, start again, answer `Yes` |
+| Denied with another message | The hook failed | Send the message to whoever maintains Forge |
 
 Do not start it with `--allow-all-tools` in a repository that matters: the guard covers git commands only, and Copilot's own approval prompt covers the rest.
 
-What was tested: Copilot CLI 1.0.129 on Linux with a scripted stand-in for the model. All five agents load, each role's guard blocks what the table says, and the reviewer has no edit tool. Not tested yet: a full run with a real Copilot model, Windows PowerShell, and Copilot in VS Code.
+What was tested: Copilot CLI 1.0.81, 1.0.93, 1.0.106, and 1.0.129 on Linux with a scripted stand-in for the model. All five agents load, each role's guard blocks what the table says, and the reviewer has no edit tool. Not tested yet: a full run with a real Copilot model, Windows PowerShell, and Copilot in VS Code.
 
 Copilot has no turn limit per worker, unlike `maxTurns` in Claude Code. To cap the cost of a run, use Copilot's `--max-ai-credits`.
 

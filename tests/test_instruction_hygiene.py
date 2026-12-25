@@ -90,6 +90,16 @@ class InstructionHygieneTests(unittest.TestCase):
         self.assertLess(steps.index("Choose specialties before"), steps.index("SDD step: follow"))
         self.assertIn("grep -sH '^applies_when:'", steps)
 
+    def test_entry_file_of_each_tool_works_when_it_is_the_only_tool(self) -> None:
+        entries = {"codex": "AGENTS.md", "opencode": "AGENTS.md", "claude": "CLAUDE.md", "copilot": ".github/copilot-instructions.md"}
+        for tool, entry in entries.items():
+            files = _build_init_files(target_root=Path("/tmp/example"), profile="service", selected_tools=(tool,), ui_language="en")
+            text = files[entry]
+            for ref in re.findall(r"`([\w./-]+\.md)`", text):
+                self.assertIn(ref, files, f"{tool}: {entry} names a file this install does not create")
+            self.assertIn("does not mention Forge or name a mode", text, tool)
+            self.assertIn("## Plain requests", files[".forge/adapter.md"])
+
 
 if __name__ == "__main__":
     unittest.main()
