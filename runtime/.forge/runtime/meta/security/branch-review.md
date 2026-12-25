@@ -9,6 +9,7 @@ Source and license: see `README.md` in this folder. The text after the line belo
 - Do the three analysis steps in sequence yourself. Do not start sub-tasks.
 - Return the `review` mode output and verdict, not the report format below. Map HIGH to Critical, MEDIUM to Major, LOW to Minor.
 - The exclusions below reduce noise. They never remove a check required by `policy.high_risk_areas` or `.forge/runtime/agents/specialties/security.md`. Still report missing rate limiting on login, OTP, and money-moving endpoints.
+- For changes to login, OTP, money, or service-to-service calls, also check `ai-attacker.md` and the repository's `Security Baseline`.
 
 ---
 

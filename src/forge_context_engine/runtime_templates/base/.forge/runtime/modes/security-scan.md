@@ -22,10 +22,13 @@ updated: 2026-12-25
 ## include
 - `Source Exposure` and `Secret Safety` in `.forge/runtime/meta/conventions-risk.md`
 - `.forge/runtime/meta/security/README.md`
+- `Security Baseline` in `.forge/context/08-security-and-access.md`, when it exists
 
 ## on_demand
 - `.forge/runtime/meta/security/scan-workflow.md` and `references/<relevant>`
+- `.forge/runtime/meta/security/owasp-top10.md` and `ai-attacker.md`
 - `.forge/runtime/meta/security/asvs/<one chapter at a time>`
+- `.forge/runtime/meta/security/baseline-template.md` when the baseline is missing
 - Active `.forge/context` entries for security boundaries and entry points
 
 ## exclude
@@ -37,17 +40,21 @@ updated: 2026-12-25
 
 ## steps
 1. Preflight. Confirm with the human: the AI tool is approved for this code, command approval is on, and a local secret scan was done. Stop if the first answer is no.
-2. Scope. List services, languages, entry points (routes, consumers, scheduled jobs), and the folders to scan.
-3. Tools. With approval, run only what is already installed: `govulncheck ./...`, `gosec ./...`, `gitleaks git --redact .`, `npm audit`. Mark a missing or skipped tool `not_run`.
-4. Pattern scan. Follow steps 1 to 6 of `scan-workflow.md`.
-5. Entry points. For each one record authentication, authorization, input validation, and rate limiting. Access limited to a VPN or internal network does not replace authentication.
-6. ASVS. Mark every requirement in the loaded chapters `PASS`, `FAIL`, `NOT APPLICABLE`, `NEEDS HUMAN`, or `NOT CHECKED`. These are checklist marks, not Forge statuses.
-7. Disprove. Re-read the code for each finding and drop it when a middleware, framework, or caller already prevents it.
+2. Baseline. Read the repository's `Security Baseline`. If it is missing, offer the template and continue with every baseline row `NOT CHECKED`. Never guess a value.
+3. Scope. List services, languages, entry points (routes, consumers, scheduled jobs), and the folders to scan.
+4. Tools. With approval, run only what is already installed: `govulncheck ./...`, `gosec ./...`, `gitleaks git --redact .`, `npm audit`. Mark a missing or skipped tool `not_run`.
+5. Pattern scan. Follow steps 1 to 6 of `scan-workflow.md`.
+6. Entry points. For each one record authentication, authorization, input validation, and rate limiting, and compare them with the baseline. Access limited to a VPN or internal network does not replace authentication.
+7. OWASP Top 10 and AI attacker. Mark every row in `owasp-top10.md` that fits the repository type, and every `AIA-*` row.
+8. ASVS. Go deeper with the chapters linked from failed or unclear rows first, then the rest. Mark every requirement in the loaded chapters `PASS`, `FAIL`, `NOT APPLICABLE`, `NEEDS HUMAN`, or `NOT CHECKED`. These marks apply to steps 2, 7, and 8. They are checklist marks, not Forge statuses.
+9. Disprove. Re-read the code for each finding and drop it when a middleware, framework, or caller already prevents it.
 
 ## outputs
 - Summary: findings per severity, and the scope that was scanned.
-- Findings, worst first: severity, confidence, `file:line`, ASVS ID, attack scenario, suggested fix.
+- Findings, worst first: severity, confidence, `file:line`, OWASP or ASVS ID, attack scenario, suggested fix.
 - Entry point table.
+- OWASP Top 10 and `AIA-*` table: ID, mark, evidence.
+- Baseline table: key, expected value, actual value, mark.
 - ASVS coverage: count of each mark per chapter.
 - Not checked: skipped folders and chapters, tools that did not run, and every `NEEDS HUMAN` item.
 
