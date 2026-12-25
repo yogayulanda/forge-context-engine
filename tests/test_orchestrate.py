@@ -740,8 +740,11 @@ class CopilotOrchestrateTests(unittest.TestCase):
     def test_uncommitted_changes_can_be_reviewed_and_fixed(self) -> None:
         files = _files(("copilot",))
         path = files[".forge/runtime/modes/orchestrate.md"].split("## uncommitted changes review\n")[1].split("\n## ")[0]
-        for term in ("dirty-tree and protected-branch stops do not apply", "`git stash create`", "is Gate 1 for exactly the named findings", "`done_uncommitted`", "never undo the human's own changes"):
+        for term in ("dirty-tree and protected-branch stops do not apply", "pass the matching paths to every worker", "`git stash create`", "is Gate 1 for exactly the named findings", "`done_uncommitted`", "never undo the human's own changes"):
             self.assertIn(term, path)
+        self.assertLess(path.index("also when you enter at step 3"), path.index("\n1. "))
+        for role in ("executor", "reviewer"):
+            self.assertIn("When you get no specialty paths, pick them yourself", files[f".forge/runtime/agents/forge-{role}.md"])
         for role in ("executor", "tester", "reviewer"):
             self.assertIn("Uncommitted changes review:", files[f".forge/runtime/agents/forge-{role}.md"])
         target = self._install()

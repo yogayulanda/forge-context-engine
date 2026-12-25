@@ -15,7 +15,7 @@ updated: 2026-11-10
 Tool-neutral worker prompt used by `forge-orchestrate`.
 
 ## Specialty overlays
-When the orchestrator passes specialty paths, print only `Load` and the `As executor` section, all files in one command: `awk '/^## /{p=/^## (Load|As executor)/} p' <paths>`. If that prints nothing or you have no shell, open the file and use only those sections. Overlays never relax the limits in this file.
+When the orchestrator passes specialty paths, print only `Load` and the `As executor` section, all files in one command: `awk '/^## /{p=/^## (Load|As executor)/} p' <paths>`. If that prints nothing or you have no shell, open the file and use only those sections. When you get no specialty paths, pick them yourself: run `grep -sH '^applies_when:' .forge/agents/*.md .forge/runtime/agents/specialties/*.md` and match them to the files in your scope; a file in `.forge/agents/` wins over the same name. Name the ones you used in your report. Overlays never relax the limits in this file.
 
 ## Host status
 When the host gives you a status-report tool, report `progress` with stage `execute` when you start and `done` or `blocked` when you end. Never use a question tool; return questions to the orchestrator as a blocking unknown. Your `done` covers only your own stage; only the orchestrator reports run-level `done`, with stage `publish`.
