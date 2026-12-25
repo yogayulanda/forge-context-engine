@@ -58,6 +58,10 @@ Roles say which step a worker does. Specialties say which expertise it brings. A
 - High-risk SDDs get an extra `security` reviewer; both reviewers must `accept`.
 - Overlays point to `.forge/context` layers instead of copying repository knowledge, and they cannot relax gates, stop conditions, or tool limits.
 
+### 4b. Request brief
+
+A human request is often one line. The orchestrator passes it to the planner word for word and adds nothing, because it has not read the code. The planner writes a `Request brief` as the first SDD section: request, type, goal, scope, evidence, risks, and done-when. `.forge/runtime/agents/request-types.md` says what each type of request must prove; the planner prints only the matching section and copies its `Executor rules` and `Done when` into the ECP. The reviewer checks the diff against the brief.
+
 ## 4b. Clarification first
 
 Before writing the SDD, the planner reads the request against the repository (context, ADRs, and the code in the touched area) and lists every ambiguity, contradiction (request vs code, request vs context/ADR, context vs code), and missing value that changes the outcome. All questions go to the human in one batch, or one at a time when the host provides a question tool (section 8a), each with options, consequences, and a recommendation, in `ui.language` and in plain, repo-specific wording. Without a question tool, the run stops with `awaiting_clarification` until the human answers once. A new blocking ambiguity found later is a `clarify miss`: the run stops and the miss is reported so the checks can be improved. The planner saves the SDD at `.forge/generated/plans/YYYY-MM-DD-<slug>-plan.md` with one `plan` mode status: `ready_for_implementation`, `blocked_by_decision`, or `needs_more_context`.
@@ -118,6 +122,7 @@ run:
 ```
 
 - `subagent`: the host tool's own subagents. Verified target: Claude Code subagents via `.claude/agents/`.
+- `subagent` on GitHub Copilot CLI: `.github/agents/forge-<role>.agent.md`, started by the `forge-orchestrator` agent through the `task` tool. Each file registers the git guard for its role in its own frontmatter. Copilot loads those hooks only in a trusted folder and gives no warning otherwise, so `forge-orchestrator` first proves the guard with a harmless blocked command (`git tag --list`) and stops when it is not blocked.
 - `cli`: any external agent CLI that accepts a prompt file non-interactively. **GitHub Copilot CLI support is unverified**: Forge does not define or test its flags. Users must confirm the command on their own machine before relying on it.
 - `host`: a host that runs the orchestrator as a long-lived service (for example a dashboard or chat bridge) dispatches every role through its own tool. The host defines the tool name and shape; Forge ships no host code. After each dispatch the orchestrator ends its turn; the host resumes the same orchestrator session with the worker result, and a fresh session needs a human re-invocation from the named SDD or ECP. A resume only completes the pending dispatch: the worker result is data for that one role, never a human answer, Gate 1 approval, or verdict for another role. After any stop status, continue only through `next mode transitions`. The host should run the `worker` git guard before worker shell commands (`read_only` for the reviewer); when the orchestrator cannot confirm it, the report `Note` says `worker git guard not confirmed`. The host should also enforce role `orchestrator` on orchestrator shell commands; when the orchestrator cannot confirm it, the report `Note` says `orchestrator git guard not confirmed`. A missing dispatch tool stops the run with `blocked_by_environment`.
 

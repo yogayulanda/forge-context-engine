@@ -1,387 +1,228 @@
 # Forge Context Engine
 
-Forge is a repo-native workflow and context layer for AI coding tools. It gives tools like Codex, Claude Code, and Copilot a shared lifecycle, curated repo context, and safe approval boundaries.
+Forge installs a shared workflow and shared project context into your repository, so Claude Code, Codex, GitHub Copilot, and OpenCode all work the same way there.
 
-Fresh repo:
+It solves three common problems with AI coding tools:
 
-```bash
-forge init
-```
+- Context gets lost between sessions.
+- Each tool behaves differently.
+- Planning, coding, and review happen without a fixed process.
 
-Existing or legacy Forge repo:
+Forge is a set of files plus a small CLI. It is not a hosted service, a CI/CD system, a scheduler, or a memory database, and it does not replace your code, docs, or human approval.
 
-```bash
-forge update
-forge migrate-context --dry-run
-forge migrate-context
-```
+## Quick Start
 
-Workspace repo:
+1. Install the CLI with [uv](https://docs.astral.sh/uv/):
 
-```bash
-forge init --workspace
-```
+   ```bash
+   uv tool install git+https://github.com/yogayulanda/forge-context-engine.git
+   forge --version
+   ```
 
-## Why Forge Exists
+2. Install Forge into a repository. Choose the tools you use:
 
-AI tools are useful, but they drift in three predictable ways:
+   ```bash
+   cd my-service
+   forge init --tools claude,copilot
+   ```
 
-- context gets lost between sessions
-- different tools behave differently
-- planning, execution, review, and repo context become ad hoc
+3. Ask your AI tool a first question:
 
-Forge keeps the workflow inside the target repository so the assistant sees the same lifecycle, the same context structure, and the same approval boundaries no matter which tool you use.
+   ```text
+   Use Forge ask mode to explain how this service handles retries.
+   ```
 
-## What Forge Provides
+[Getting Started](docs/getting-started.md) has the full setup, and [First Workflow](docs/first-workflow.md) walks through one change from question to review.
 
-- `forge init` to install the runtime into a repo
-- `forge update` to refresh Forge-managed files later
-- `forge-update-context` to refresh active curated context from current repository evidence
-- `forge update --dry-run` to preview adoption or managed-file changes safely
-- `forge migrate-context --dry-run` to preview a legacy-v1 to v2 context migration safely
-- `forge migrate-context` to migrate legacy-v1 context directly into numbered v2 files
-- shared `.forge/adapter.md` entry behavior and adapter parity rules
-- curated `.forge/context` as the committed source of truth
-- tool entrypoints such as `AGENTS.md`, `CLAUDE.md`, and optional Copilot instructions
-- lifecycle modes for `init -> ask -> plan -> implementation -> execute -> review` plus `verify-context` and `update-context` for context maintenance
-- optional generated artifacts under `.forge/generated/...`
-- reviewable context promotions under `.forge/context-patches/...` for general durable context updates outside direct migration
+## How It Works
 
-## What Forge Is Not
-
-- not a hosted service, scheduler, CI/CD system, or agent runtime
-- not a memory store, vector DB, or background orchestration layer
-- not a replacement for repository docs, code, ADRs, or human approval
-- not a second workflow per tool; wrappers stay thin and share one repo contract
-
-## When To Use Forge
-
-Use Forge when you want:
-
-- one workflow across Codex, Claude Code, and Copilot
-- explicit plan and execution approval gates
-- repo-local context instead of tool-local memory
-- reviewable plans, ECPs, execution reports, and review reports
-- cross-session and cross-tool continuation from saved generated artifacts
-
-Skip Forge when you only need a one-off chat answer with no repo context or lifecycle continuity.
-
-## Lifecycle Overview
+Every change follows the same steps. A person approves twice: once for the plan, once for the exact scope.
 
 ```mermaid
 flowchart LR
-  Init[init] --> Ask[ask]
-  Ask --> Plan[plan]
-  Plan --> Gate1{Human approval}
-  Gate1 --> Implementation[implementation / ECP]
-  Implementation --> Gate2{Human approval}
+  Ask[ask] --> Plan[plan]
+  Plan --> Gate1{Gate 1: approve plan}
+  Gate1 --> Implementation[implementation]
+  Implementation --> Gate2{Gate 2: approve scope}
   Gate2 --> Execute[execute]
   Execute --> Review[review]
-  Review --> Verify[verify-context]
-  Review --> UpdateContext[update-context]
 ```
 
-- `plan` is read-only.
-- `implementation` is read-only and produces an ECP/readiness package.
-- `execute` may edit only approved scoped files.
-- `review` is read-only assessment.
-- `verify-context` checks Forge context health only.
-- `update-context` refreshes active `.forge/context` only and does not change application code.
+| Mode | What it does | Changes code? |
+|---|---|---|
+| `ask` | Explains current behavior, with evidence from the repository | No |
+| `plan` | Writes the plan, also called the SDD (solution design document) | No |
+| `implementation` | Writes the ECP (Execution Context Package): exact files, steps, and validation commands | No |
+| `execute` | Applies the approved ECP | Only files in the approved scope |
+| `review` | Checks the result for correctness and risk | No |
 
-## Install
+Other skills:
 
-Install from GitHub with `uv`:
+| Skill | Use it to |
+|---|---|
+| `forge-orchestrate` | Run one request through all the steps above with worker agents |
+| `forge-test` | Design or add tests |
+| `forge-incident` | Investigate an incident |
+| `forge-refactor` | Improve code without changing behavior |
+| `forge-security-scan` | Check code against security checklists |
+| `forge-init` | Fill `.forge/context` for a new repository |
+| `forge-verify-context` | Check `.forge/context` for outdated content, read-only |
+| `forge-update-context` | Refresh `.forge/context` from the current code |
+| `forge-ai-readiness` | Assess how ready the repository is for AI-assisted work |
 
-```bash
-uv tool install git+https://github.com/yogayulanda/forge-context-engine.git
-forge --version
-```
+Not sure which one fits? See [Mode Selection](docs/mode-selection.md).
 
-For local development:
+### Call a skill from your tool
 
-```bash
-uv tool install --force --editable ~/projects/forge-context-engine
-forge --version
-```
+| Tool | Example | Entry file |
+|---|---|---|
+| Claude Code | `/forge-plan` | `CLAUDE.md`, `.claude/` |
+| GitHub Copilot | `/forge-plan` | `.github/copilot-instructions.md`, `.github/skills/`, `.github/agents/` |
+| Codex | `$forge-plan` | `AGENTS.md` |
+| OpenCode | `Use Forge plan mode for ...` | `AGENTS.md`, `.opencode/skills/` |
 
-## Initialize A Repository
+Details per tool are in [docs/adapters](docs/adapters/README.md).
 
-Fresh service repo:
+## Run A Whole Request: `forge-orchestrate`
 
-```bash
-cd my-service
-forge init
-```
+One command takes a request to a pull request that is ready for human review:
 
-Workspace repo:
+| Tool | Start it with |
+|---|---|
+| Claude Code | `/forge-orchestrate add a status filter to GET /history` |
+| Copilot CLI | `copilot --agent forge-orchestrator`, then type the request |
 
-```bash
-cd work-context
-forge init --workspace
-```
+A short request is enough. The planner turns it into a brief first: goal, scope, evidence from the code, risks, and how to check the result. For "remove dead code", for example, it must prove that each item is unused before the item goes into the plan.
 
-Use workspace repos as thin coordination layers for linked services. Keep repo-specific facts in each service repo's `.forge/context`, and load workspace context only for cross-repo planning.
+| Worker | Job |
+|---|---|
+| Planner | Asks about anything unclear, then writes the plan and the ECP |
+| Executor | Changes the code inside the ECP scope |
+| Tester | Writes integration tests from the plan and runs the full test suite |
+| Reviewer | Reviews the diff in a fresh context, without the executor's reasoning |
 
-Fresh context layout defaults:
-- `forge init` seeds the v2 service profile with numbered files such as `00-index.md`, `01-service-overview.md`, and `99-open-questions.md`
-- `forge init --workspace` seeds the v2 workspace profile with numbered files such as `00-index.md`, `01-platform-overview.md`, and `99-open-questions.md`
-- legacy `01-core/`, `knowledge/`, `repo-map/`, and `systems/` layouts remain valid compatibility layouts and are preserved during `forge update`
+Rules it follows:
 
-Tool selection:
+- **Gate 1** waits for you when the plan touches an area in `policy.high_risk_areas` or `policy.require_human_confirmation_for`, or when the risk is unclear. Otherwise it continues.
+- **Gate 2** is automatic.
+- Review and test findings are fixed in at most 2 rounds. After that it stops and reports.
+- It pushes a feature branch and opens a PR/MR. It never merges, tags, or deploys.
 
-```bash
-forge init --tools codex,copilot
-forge init --tools codex,claude
-forge init --tools opencode
-forge init --tools all
-```
+Status: tested by contract tests and used on this repository, not yet proven on a large production repository. A git guard hook blocks pushes to the default branch and merges. On Claude Code, [register it once](docs/adapters/claude.md) for your main session. On [Copilot CLI](docs/adapters/github-copilot.md) it is part of the agent.
 
-## Update An Existing Repo
+## Coding Standards
 
-Existing or legacy Forge repo:
+Your repository's existing style always wins. Forge fills the gaps with these defaults:
 
-```bash
-cd initialized-repo
-forge update
-```
+| Topic | Default | Where |
+|---|---|---|
+| Branch | `{type}/{ticket}-{slug}`, for example `feature/PAY-123-add-transfer-limit` | `git.branch_pattern` |
+| Commit | The repository's own style, else [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) | `git.commit_style` |
+| Writing | Plans, reports, and PRs in simple English; chat in the language you set | `.forge/adapter.md`, `ui.language` |
+| Code | Specialty files: `backend`, `backend-go`, `frontend`, `frontend-react`, `mobile`, `mobile-react-native`, `infrastructure`, `security`, `testing` | `.forge/runtime/agents/specialties/` |
 
-Preview first:
+`forge-orchestrate` workers read the specialty files that match the change. To set team rules, copy one to `.forge/agents/` and edit the copy, for example `.forge/agents/backend-go.md`. Your copy wins, and `forge update` never touches it.
 
-```bash
-forge update --dry-run
-forge migrate-context --dry-run
-```
+## Configuration
 
-Apply updates:
+Edit `.forge/forge.config.yaml`. The settings most teams change:
 
-```bash
-forge update
-forge update --tools codex,copilot
-forge update --tools codex,claude
-forge update --tools opencode
-forge migrate-context
-```
+| Setting | Meaning | Default |
+|---|---|---|
+| `ui.language` | Language of chat explanations, for example `id` for Bahasa Indonesia | `en` |
+| `policy.high_risk_areas` | Areas where Gate 1 always waits for a person | payments, authentication, secrets, and more |
+| `git.branch_pattern` | Branch name format | `{type}/{ticket}-{slug}` |
+| `git.commit_scopes` | Allowed commit scopes | empty: main package or module name |
+| `tools.validation_commands` | Commands that prove a change works, for example `make test` | empty |
 
-- `--dry-run` previews changes.
-- `forge update` is the normal adoption and refresh path for existing repos.
-- `forge update` refreshes Forge-managed files only.
-- `forge update` does not mean refreshing active repo context values.
-- `forge-verify-context` is read-only and checks context drift or health only.
-- `forge-update-context` audits current repository evidence and updates active curated `.forge/context/` files only.
-- user-owned context is preserved.
-- dry-run reports detected Forge profile, detected context layout, and that migration/cleanup is not automatic.
-- `forge migrate-context --dry-run` is read-only; it previews direct migration and writes nothing.
-- `forge migrate-context` writes numbered v2 context files directly into `.forge/context/`.
-- `forge migrate-context` archives legacy-v1 context under `.forge/context-archive/legacy-v1/` instead of deleting it.
-- `forge migrate-context` updates `.forge/forge-install.yaml` to `context_profile_version: "2"` after a successful migration.
-- mixed layouts require manual review; Forge does not auto-clean them up or overwrite existing v2 files.
-- empty-or-unknown layouts are not migrated automatically.
-- local-only files are preserved.
-- update is intended to be idempotent.
-- use `--yes` for non-interactive automation or scripted adoption.
+`forge update` keeps your edits to this file and lists new settings you do not have yet.
 
-## Daily Lifecycle
+## CLI Commands
 
-Typical day-to-day flow:
+| Command | What it does |
+|---|---|
+| `forge init` | Installs Forge for Codex and Copilot |
+| `forge init --tools codex,claude` | Installs Forge for the tools you name; `all` selects every tool |
+| `forge init --workspace` | Sets up a workspace repository that links several services |
+| `forge update` | Refreshes the files Forge manages |
+| `forge update --dry-run` | Shows what would change and writes nothing |
+| `forge update --tools codex,claude` | Replaces the installed tool list with the tools you name |
+| `forge migrate-context --dry-run` | Previews moving old context folders to the numbered layout |
+| `forge migrate-context` | Does the move and archives the old files in `.forge/context-archive/` |
 
-1. `ask` to understand current behavior.
-2. `plan` when the change is non-trivial.
-3. human approval.
-4. `implementation` to produce the ECP.
-5. human approval.
-6. `execute` to apply the approved scope.
-7. `review` to assess the result.
-8. `verify-context` when you want a read-only drift check.
-9. `update-context` when active `.forge/context` should be resynced to current code.
+Add `--yes` to `init` or `update` in scripts, where nobody can answer a prompt.
 
-## Using Forge With AI Tools
+`forge init` creates the v2 service profile with numbered files such as `00-index.md` and `01-service-overview.md`. Older layouts keep working and stay in place until you run `forge migrate-context`.
 
-Forge keeps the repo contract shared while the tool entrypoints stay thin.
+What `forge update` does with your changes:
 
-- Codex uses `AGENTS.md`
-- OpenCode uses `AGENTS.md`
-- Claude Code uses optional `CLAUDE.md`
-- Copilot uses optional `.github/copilot-instructions.md` and `.github/skills/**/SKILL.md`
+| File | Behavior |
+|---|---|
+| `.forge/context/`, `.forge/agents/`, `.forge/generated/` | Yours. Never touched |
+| `.forge/forge.config.yaml`, `.forge/workspace.yaml` | Your edits are kept |
+| Any other Forge file you edited | The update stops and names the file, so nothing is overwritten |
 
-Universal artifacts remain tool-neutral across those tools. If a workflow needs tool-specific notes, isolate them under `Target Tool Notes` instead of embedding tool mechanics in shared Plan, ECP, execution report, or review content.
-
-Example requests:
-
-```text
-Use Forge plan mode for adding a small health check function.
-```
-
-```text
-Use Forge implementation mode for the approved health check plan.
-```
-
-```text
-Use Forge execute mode for the approved health check ECP.
-```
-
-```text
-Use Forge review mode to review the executed health check change.
-```
-
-## Generated Repo Layout
+## What Gets Installed
 
 ```text
 .
-├── AGENTS.md
-├── .github/
-│   ├── copilot-instructions.md
-│   └── skills/
-│       └── <skill>/SKILL.md
-├── .github/
+├── AGENTS.md, .opencode/      # only when Codex or OpenCode is selected
+├── CLAUDE.md, .claude/        # only when Claude is selected
+├── .github/                   # Copilot files, only when Copilot is selected
 └── .forge/
-    ├── adapter.md
-    ├── forge.config.yaml
-    ├── forge-install.yaml
-    ├── context/
-    ├── generated/
-    ├── skills/
-    ├── context-patches/
-    ├── temp/
-    └── cache/
+    ├── adapter.md             # rules every AI tool reads first
+    ├── forge.config.yaml      # your settings
+    ├── context/               # project knowledge, reviewed by people
+    ├── agents/                # optional: your own specialty files
+    ├── runtime/               # modes, worker prompts, shared rules
+    ├── skills/                # skills every tool shares
+    ├── generated/             # saved plans, ECPs, reports, reviews
+    ├── context-patches/       # proposed changes to context/
+    └── temp/, cache/          # local only, not committed
 ```
 
-- `AGENTS.md` plus Copilot files are the default shared adapter output.
-- `CLAUDE.md`, `.claude/commands/**`, and `.claude/.gitignore` exist only if Claude is selected.
-- `.github/copilot-instructions.md` exists only if Copilot is selected.
-- `.github/skills/**/SKILL.md` exists only if Copilot is selected.
-- `.forge/temp` and `.forge/cache` are local-only.
-- `.forge/context` is the curated source of truth.
-- `.forge/generated` is for working artifacts when requested or approved.
-- saved artifact directories are `.forge/generated/plans/`, `.forge/generated/ecp/`, `.forge/generated/reports/`, and `.forge/generated/reviews/`
-- `.forge/context-patches` is for reviewable context promotion.
-- `.forge/context-archive` is for archived legacy context preserved by explicit migration.
+`.forge/context/` is the source of truth. Files in `.forge/generated/` are working output: Forge never copies them into context without your review. See the [Artifact Lifecycle Spec](specs/artifact-lifecycle.md).
 
-## Generated Artifacts And Context Patches
+## Safety
 
-Artifact policy is chat first.
-
-- Plans, ECPs, execution reports, and review reports are not saved by default.
-- Save working artifacts under `.forge/generated/...` only when requested or approved.
-- Use human-readable dated kebab-case filenames with an artifact-type suffix and do not overwrite an existing artifact without approval.
-- Durable context updates go through reviewed `.forge/context-patches/...` before promotion into `.forge/context`.
-
-Continuation mapping:
-- saved plan artifact -> `implementation`
-- saved ECP artifact -> `execute`
-- saved execution report artifact -> `review`
-- saved review report artifact -> follow-up planning or context patch proposal
-
-Boundary summary:
-- `.forge/context` is curated source of truth
-- `.forge/generated/...` is working output only
-- `.forge/context-patches/...` is reviewable promotion proposal only
-
-Continuation guardrails:
-- read the artifact first
-- verify type-to-mode fit
-- verify scope, approval state, and evidence are still sufficient
-- block or request more context when the artifact is stale or ambiguous
-- do not execute from a plan artifact directly
-- do not mutate `.forge/context` from generated artifact content alone
-
-Optional artifact flow:
-
-```mermaid
-flowchart TD
-  Chat[Chat output by default] --> Save{Save requested or approved?}
-  Save -- No --> End[No file written]
-  Save -- Yes --> Generated[.forge/generated/...]
-  Generated --> ContextPatch{Durable context update needed?}
-  ContextPatch -- No --> Done[Keep as working artifact]
-  ContextPatch -- Yes --> Patch[.forge/context-patches/...]
-  Patch --> HumanReview[Human review]
-  HumanReview --> Context[.forge/context]
-```
-
-## Safety Boundaries
-
-- `plan`, `implementation`, and `review` are read-only.
-- `execute` edits only approved scoped files.
-- Forge does not auto-commit, auto-push, auto-merge, or auto-open PRs.
-- Forge does not write generated artifacts by default.
-- Forge does not directly mutate `.forge/context` from generated artifacts.
-- Copilot support is opt-in and remains a thin wrapper, not a separate runtime.
+- Modes other than `forge-orchestrate` never commit, push, or open a PR/MR on their own.
+- No mode merges, tags, or deploys.
+- Plans and reports stay in chat unless you ask to save them. `forge-orchestrate` always saves them, so the PR/MR can link to them.
+- Secrets and production identifiers are masked in Forge output. This does not stop your AI tool from reading a sensitive file. Block those files in the tool itself; [the Claude Code guide](docs/adapters/claude.md) has an example.
 
 ## Known Limitations
 
-- GitHub install uses `uv`; there is no PyPI release path documented here.
-- `forge update` manages Forge-owned files only; it does not migrate arbitrary repo conventions.
-- Legacy manifest-less repos can be adopted, but local edits to managed files may require manual review.
-- Workspace repos coordinate linked services; they do not replace service-local context.
-- Tool syntax differs across Codex, Claude, and Copilot even though the lifecycle contract is shared.
+- Installation needs `uv`; there is no PyPI package.
+- These rules are instructions to an AI model. Only the git guard hook (Claude Code and Copilot CLI) blocks commands technically, so review every PR/MR.
+- `forge-orchestrate` on Copilot CLI is tested with a scripted model, not yet with a real one.
+- A workspace repository coordinates linked services; it does not replace each service's own context.
 
 ## Troubleshooting
 
-- `forge: command not found`: reinstall with `uv tool install ...` and ensure `uv` tool binaries are on `PATH`.
-- Wrong directory: run Forge from the repository root that should contain `AGENTS.md`, `CLAUDE.md`, and `.forge/`.
-- Dirty repo before `forge update`: review the diff first; use `forge update --dry-run` before applying changes.
-- Managed file conflict: keep your local edits, inspect the conflicting Forge-managed file, and re-run after deciding whether to preserve or replace it.
-- Wrapper already exists: Forge adopts Forge-like wrappers when possible and preserves user-owned wrapper content around managed blocks.
-- Local junk such as `__pycache__` or `*.pyc`: remove it before release or commit review.
+| Problem | Fix |
+|---|---|
+| `forge: command not found` | Reinstall with `uv tool install ...`, then run `uv tool update-shell` and open a new terminal |
+| `forge update` stops on a modified file | Restore that file with git, then run it again. Keep team rules in `.forge/agents/`, which updates never touch |
+| Forge files appear in the wrong folder | Run Forge from the repository root |
+| Not sure what an update will change | Commit your work first, then run `forge update --dry-run` |
 
-## Release Checklist
+## Development
 
-- `git diff --check`
-- `PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src python3 scripts/validate_forge_cli.py`
-- fresh service init smoke
-- workspace init smoke
-- legacy/adoption update smoke
-- idempotent update dry-run
-- runtime/template sync check
-- artifact hygiene check
-- docs sanity check
-
-## Recommended First Workflow
-
-Start with one bounded repository question:
-
-```text
-Use Forge ask mode to explain how this service handles retries.
+```bash
+uv tool install --force --editable ~/projects/forge-context-engine
+PYTHONPATH=src python3 -B -m unittest discover -s tests
+PYTHONPATH=src python3 -B scripts/validate_forge_cli.py
 ```
 
-Then move through the normal path when a change is needed:
+Edit templates in `src/forge_context_engine/runtime_templates/base/`, then copy the change to `runtime/`. A test fails when the two differ. The release steps are in [Getting Started](docs/getting-started.md#release-checklist).
 
-1. `ask` to understand current behavior
-2. `plan` to shape the change
-3. human approval
-4. `implementation` to produce the ECP
-5. human approval
-6. `execute` to apply the approved scope
-7. `review` to assess the result
-8. `verify-context` if context health may have changed
-
-## What Forge Never Does Automatically
-
-- Forge does not auto-commit.
-- Forge does not auto-push.
-- Forge does not auto-merge.
-- Forge does not auto-open PR/MR.
-- Forge does not write generated artifacts by default.
-- Forge does not directly mutate `.forge/context` without a reviewed context patch.
-- Read-only modes stay read-only by definition.
-
-## Language Policy
-
-- `ui.language` controls human-facing narration and progress updates.
-- Forge artifacts remain English by default.
-- Commands, file paths, config keys, status enums, and code identifiers are not translated.
-
-## Status
-
-- Release candidate target: `1.1.0rc1`
-- Validated against fresh service, workspace, adoption, and real repo-shaped dry-run flows
-- CLI install/update and lifecycle contracts are release-candidate hardened for daily usage
+Current version: `1.1.0rc1` (release candidate). Changes are in the [Release Notes](docs/release-notes.md).
 
 ## More Docs
 
 - [Getting Started](docs/getting-started.md)
-- [Release Notes](docs/release-notes.md)
 - [First Workflow](docs/first-workflow.md)
-- [Workflow](docs/workflow.md)
 - [Mode Selection](docs/mode-selection.md)
-- [Artifact Lifecycle Spec](specs/artifact-lifecycle.md)
+- [Workflow](docs/workflow.md)
+- [Examples](docs/examples/README.md)
+- [Release Notes](docs/release-notes.md)

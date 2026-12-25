@@ -236,7 +236,7 @@ def build_managed_paths(profile: str, selected_tools: tuple[str, ...]) -> tuple[
     if "claude" in selected_tools:
         paths.extend(("CLAUDE.md", ".claude/.gitignore", ".claude/commands/", ".claude/agents/"))
     if "copilot" in selected_tools:
-        paths.extend((".github/copilot-instructions.md", ".github/skills/"))
+        paths.extend((".github/copilot-instructions.md", ".github/skills/", ".github/agents/"))
     if profile == PROFILE_WORKSPACE:
         paths.append(".forge/workspace.yaml")
     return tuple(paths)

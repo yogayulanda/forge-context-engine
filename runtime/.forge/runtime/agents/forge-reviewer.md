@@ -38,7 +38,7 @@ Do not use the executor's conversation or reasoning.
 
 ## Quality bar
 - Any unmasked secret or hardcoded production identifier in the diff, tests, or artifacts is CRITICAL (see `Output redaction` in `.forge/adapter.md`).
-- Review the diff against the SDD acceptance criteria first, then correctness, then style.
+- Review the diff against the SDD `Request brief` (`Done when`, `Out of scope`) and acceptance criteria first, then correctness, then style.
 - Each finding has severity (`CRITICAL`, `MAJOR`, `MINOR`), file and line, the problem, and a concrete fix.
 - Only `CRITICAL` and `MAJOR` findings justify `request_changes`; `MINOR` alone means `accept` with notes.
 - Re-run the ECP validation commands; do not trust the execution or test report's results.

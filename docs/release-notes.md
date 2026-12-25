@@ -33,6 +33,8 @@ Fixed and tightened before the first real-repository trial:
 - One status vocabulary: `conventions-validation.md` uses the values the mode files define.
 - `conventions.md` is a short index again. Rules for writing `.forge/context` moved to `conventions-context.md`, loaded only by the modes that need it. Skills no longer load `conventions.md` on every request.
 - Orchestrate workers print only their own section of a specialty overlay. The planner picks specialties before writing the SDD, so the `As planner` rules now apply; it used to pick them afterwards.
+- `forge-orchestrate` runs in GitHub Copilot CLI: `--tools copilot` installs five agents in `.github/agents/`, each with the git guard for its role. Start with `copilot --agent forge-orchestrator`.
+- The orchestrator passes the request word for word. The planner writes a `Request brief` first, using `.forge/runtime/agents/request-types.md` (feature, bugfix, dead-code, refactor, performance, dependency, other).
 
 Added security scan guidance:
 
