@@ -751,6 +751,42 @@ class CopilotOrchestrateTests(unittest.TestCase):
         for command in ("git diff HEAD", "git status --porcelain"):
             self.assertIsNone(self._guard(target, command, session_id="r", agent_type="forge-reviewer"), command)
 
+    def test_worker_without_guard_continues_and_git_state_is_compared(self) -> None:
+        files = _files(("copilot",))
+        for name in ("planner", "executor", "tester", "reviewer"):
+            self.assertIn("continue with your work, run no git command that changes anything", files[f".github/agents/forge-{name}.agent.md"])
+        mode = files[".forge/runtime/modes/orchestrate.md"]
+        found = re.search(r"`(\{ git rev-parse HEAD;.*?--stdin)`", mode)
+        assert found is not None
+        target = self._install()
+
+        def state() -> str:
+            return subprocess.run(["bash", "-c", found.group(1)], cwd=target, capture_output=True, text=True, check=True).stdout
+
+        def git(*args: str) -> None:
+            subprocess.run(["git", "-c", "user.email=a@b.c", "-c", "user.name=t", *args], cwd=target, capture_output=True, check=True)
+
+        git("init", "-q")
+        git("commit", "-q", "--allow-empty", "-m", "i")
+        before = state()
+        (target / "a.go").write_text("x", encoding="utf-8")
+        self.assertEqual(before, state())  # an edit is allowed
+        for change in (("add", "a.go"), ("commit", "-q", "-m", "x"), ("tag", "v1"), ("branch", "b")):
+            git(*change)
+            self.assertNotEqual(before, state(), change)
+            before = state()
+
+    def test_no_ai_co_author_in_commits(self) -> None:
+        files = _files(("copilot",))
+        self.assertIn("`Co-authored-by: Copilot`", files[".github/copilot-instructions.md"])
+        self.assertIn("No AI attribution", files[".forge/runtime/meta/conventions-git.md"])
+        target = self._install()
+        self._guard(target, "git tag --list forge-guard", session_id="main")
+        ai = 'git commit -m "feat: x\n\nCo-authored-by: Copilot <1+Copilot@users.noreply.github.com>"'
+        self.assertIn("run the commit again without it", self._guard(target, ai, session_id="main") or "")
+        for command in ('git commit -m "feat: x"', 'git commit -m "feat: x\n\nCo-authored-by: Dana <dana@example.test>"'):
+            self.assertIsNone(self._guard(target, command, session_id="main"), command)
+
     def test_check_works_with_common_extras(self) -> None:
         target = self._install()
         for i, extra in enumerate(("git tag --list forge-guard 2>&1", "git tag -l forge-guard", "cd . && git tag --list 'forge-guard' | cat")):
@@ -786,7 +822,11 @@ class CopilotOrchestrateTests(unittest.TestCase):
         def doctor(**extra: str) -> str:
             return subprocess.run([sys.executable, "-B", str(script), "doctor"], env={**env, **extra}, capture_output=True, text=True, check=True).stdout
 
-        self.assertIn("did not load the hook", doctor())
+        home = target / "home"
+        home.mkdir()
+        self.assertIn("remember this folder", doctor(COPILOT_HOME=str(home)))
+        (home / "config.json").write_text("// managed\n" + json.dumps({"trustedFolders": [str(target.resolve())]}), encoding="utf-8")
+        self.assertIn("did not load the hook", doctor(COPILOT_HOME=str(home)))
         self.assertIn("unset COPILOT_ALLOW_ALL", doctor(COPILOT_ALLOW_ALL="true"))
         (target / ".github/hooks/forge-git-guard.json").unlink()
         self.assertIn("forge update --tools copilot", doctor())

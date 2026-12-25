@@ -41,6 +41,8 @@ Fixed and tightened before the first real-repository trial:
 - Copilot git guard: the check also works when the model adds `2>&1` or `-l`; before, that left the guard off. `forge_git_guard.py doctor` names one cause and one fix when the check fails.
 - `forge-orchestrate` with uncommitted changes recommends one action (a separate commit, or a stash) and continues after `ok`, instead of only stopping.
 - `forge-orchestrate` can review uncommitted changes and fix the findings you name, for example `fix 1 and 3`, without a commit, branch, or plan first. Your changes stay uncommitted (`done_uncommitted`).
+- Copilot workers without a git guard no longer stop the run. Copilot loads hooks only for the orchestrator when VS Code already trusts the folder. The orchestrator now checks git state around every worker, and `doctor` explains the one-time fix.
+- Commits and MR/PRs carry no AI attribution such as `Co-authored-by: Copilot`. On Copilot, also run `copilot config includeCoAuthoredBy false` once.
 - Chat replies have a fixed short format: result, details, recommendation, and one next step with the exact text to reply. They follow the language the human writes in and avoid Forge terms. Full artifacts are saved and linked when they do not fit.
 - Fewer confirmations: one reply approves a low-risk Quick Plan and its execution; at most 3 questions (was 7), each with a recommendation, and `ok` accepts them all. High-risk changes keep both approvals.
 - `review` starts with a required risk check against `policy.high_risk_areas` and shows it in the report as `Risk Check`. Before, the rule was one line in a long list, so a change to authorization code could be reviewed without the security checklists. IDOR is now named, also for UUIDs.

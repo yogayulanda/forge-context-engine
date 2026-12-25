@@ -88,8 +88,10 @@ The same prompt should produce different answers in different repositories only 
    ```
 
    `/forge-orchestrate <request>` in a normal Copilot session works too.
-2. When Copilot asks whether you trust the folder, answer `Yes`. Copilot loads no hooks in a folder you do not trust.
-3. The first thing it does is run `git tag --list forge-guard`, and this must be **denied** with `Blocked by Forge git guard`. That is the proof that the git guard works, not an error. Each worker makes the same check. If a check fails, the run stops before any change.
+2. When Copilot asks whether you trust the folder, choose `2. Yes, and remember this folder`. Copilot loads no hooks in a folder you do not trust.
+
+   With VS Code open on the folder, Copilot does not ask and loads hooks for the orchestrator only. Once per repository: close VS Code, run `copilot` in the repository root from a normal terminal, and choose option 2.
+3. The first thing it does is run `git tag --list forge-guard`, and this must be **denied** with `Blocked by Forge git guard`. That is the proof that the git guard works, not an error. If it fails, the run stops before any change. Each worker makes the same check. When only a worker has no guard, the run continues, and the orchestrator checks after each worker that no commit, push, stash, staged file, branch, or tag changed. That finds a wrong git action afterwards; the guard prevents it.
 
 The guard is a repository hook, `.github/hooks/forge-git-guard.json`. It sees every shell command Copilot runs in this repository, but restricts only sessions that made the check above. Your own `git merge` and `git tag` in a normal Copilot session keep working. After an orchestrate run, start a new session before you use those.
 
@@ -103,6 +105,12 @@ To review work you have not committed, type `review my uncommitted changes`, the
 
 After `forge update`, close Copilot and start a new session. An open session keeps the old orchestrator instructions, and `/clear` leaves the orchestrator agent, so plain Copilot answers from then on.
 
+Copilot adds `Co-authored-by: Copilot` to commits by default. Forge tells it not to, and this turns it off for every repository on your machine:
+
+```bash
+copilot config includeCoAuthoredBy false
+```
+
 If the guard check fails, this prints the most likely cause and one fix:
 
 ```bash
@@ -115,7 +123,7 @@ python3 -B .forge/runtime/hooks/forge_git_guard.py doctor
 | The command runs | `python3` is not on the `PATH` | Install Python 3 |
 | The command runs | `.github/hooks/forge-git-guard.json` is missing | `forge update --tools copilot` |
 | The command runs | Hooks are turned off by `disableAllHooks` or by your organization | Turn them on, or ask your Copilot administrator |
-| Only a worker reports `git guard off` | `COPILOT_ALLOW_ALL=true` is set, so Copilot loads no hooks for workers | `unset COPILOT_ALLOW_ALL`, start again, answer `Yes` |
+| Only a worker reports `git guard off` | Copilot has not saved the folder as trusted, often because VS Code is open on it, or `COPILOT_ALLOW_ALL=true` is set | Choose option 2 once as described above, or `unset COPILOT_ALLOW_ALL` |
 | Denied with another message | The hook failed | Send the message to whoever maintains Forge |
 
 Do not start it with `--allow-all-tools` in a repository that matters: the guard covers git commands and code edits by the wrong agent only, and Copilot's own approval prompt covers the rest.
