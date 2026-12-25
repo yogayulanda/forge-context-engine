@@ -14,13 +14,14 @@ applies_when: the backend change touches Go code (`go.mod` present, `*.go` files
 
 # Specialty: Backend Go
 
-Overlay for `forge-orchestrate` workers. Each worker reads `Load` and only the `As <role>` section for its own role. It never changes the role's steps, gates, stop conditions, or limits.
+Overlay for `forge-orchestrate`: a worker reads `Load` and its own `As <role>` section only. It never changes the role's steps, gates, stop conditions, or limits.
 
-To customize, copy this file to `.forge/agents/backend-go.md` and edit the copy. A file in `.forge/agents/` with the same name wins, and `forge update` never overwrites it. The repo's existing Go style wins over every rule here.
+To customize, copy this file to `.forge/agents/backend-go.md` and edit the copy; it wins and `forge update` never touches it.
 
-Sources, in this order after the repo's own lint config and code: [Effective Go](https://go.dev/doc/effective_go), [Go Code Review Comments](https://go.dev/wiki/CodeReviewComments), [Google Go Style Guide](https://google.github.io/styleguide/go/), [Go package names](https://go.dev/blog/package-names), and [Go module layout](https://go.dev/doc/modules/layout). When rules conflict, choose by the Google guide's order: clarity, simplicity, concision, maintainability, consistency. Code must be easy to read for a developer new to the repo.
+Sources: [Effective Go](https://go.dev/doc/effective_go), [Go Code Review Comments](https://go.dev/wiki/CodeReviewComments), [Google Go Style Guide](https://google.github.io/styleguide/go/), [Go package names](https://go.dev/blog/package-names), and [Go module layout](https://go.dev/doc/modules/layout).
 
 ## Load
+- The repo's lint config and existing Go style wins over every rule here. Where both are silent, follow Effective Go, Go Code Review Comments, then the Google Go Style Guide, and choose by its order: clarity, simplicity, concision, maintainability, consistency. Code must be easy to read for a developer new to the repo.
 - `go.mod`, the lint config (`.golangci.yml` or similar) when present, and the nearest existing Go file of the same kind.
 
 ## As executor

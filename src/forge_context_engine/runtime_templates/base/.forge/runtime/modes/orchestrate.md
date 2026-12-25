@@ -50,7 +50,7 @@ Run one request through `plan -> implementation -> execute -> test -> review` by
 ## specialties
 - A specialty is an overlay file with a `Load` section and one `As <role>` section per role it applies to. It never changes role steps, gates, stop conditions, or tool limits.
 - Lookup per name: `.forge/agents/<name>.md` (user-owned, wins) then `.forge/runtime/agents/specialties/<name>.md` (Forge-provided examples).
-- Selection order: names passed with `--as`; otherwise the planner matches each specialty's `applies_when` against the layers and files the SDD touches and lists the result in the SDD under `Specialties`; otherwise no overlay.
+- Selection order: names passed with `--as`; otherwise the planner matches each specialty's `applies_when` against the files the request touches, before writing the SDD, and lists the result in the SDD under `Specialties`; otherwise no overlay.
 - `tech-lead` always applies to the orchestrator; `testing` always applies to the tester.
 - When the SDD lists any high-risk area, run one extra reviewer with the `security` specialty in addition to the normal reviewer. Both must return `accept`.
 - Pass the role prompt and the selected overlay paths to each worker. Do not inline their content.

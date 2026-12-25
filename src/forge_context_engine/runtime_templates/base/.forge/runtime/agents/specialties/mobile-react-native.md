@@ -14,13 +14,14 @@ applies_when: the mobile change touches React Native code (`react-native` in `pa
 
 # Specialty: Mobile React Native
 
-Overlay for `forge-orchestrate` workers. Each worker reads `Load` and only the `As <role>` section for its own role. It never changes the role's steps, gates, stop conditions, or limits.
+Overlay for `forge-orchestrate`: a worker reads `Load` and its own `As <role>` section only. It never changes the role's steps, gates, stop conditions, or limits.
 
-To customize, copy this file to `.forge/agents/mobile-react-native.md` and edit the copy. A file in `.forge/agents/` with the same name wins, and `forge update` never overwrites it. The repo's existing React Native style wins over every rule here.
+To customize, copy this file to `.forge/agents/mobile-react-native.md` and edit the copy; it wins and `forge update` never touches it.
 
-Sources, after the repo's own lint config and code: [Rules of React](https://react.dev/reference/rules), [React Native Security](https://reactnative.dev/docs/security), [Optimizing FlatList Configuration](https://reactnative.dev/docs/optimizing-flatlist-configuration), and [React Native Accessibility](https://reactnative.dev/docs/accessibility). Code must be easy to read for a developer new to the repo.
+Sources: [Rules of React](https://react.dev/reference/rules), [React Native Security](https://reactnative.dev/docs/security), [Optimizing FlatList Configuration](https://reactnative.dev/docs/optimizing-flatlist-configuration), and [React Native Accessibility](https://reactnative.dev/docs/accessibility).
 
 ## Load
+- The repo's lint config and existing React Native style wins over every rule here. Code must be easy to read for a developer new to the repo.
 - `package.json` (React Native version, Expo or bare, navigation, state, and storage libraries), the lint and TypeScript config, and the nearest existing screen, hook, and test of the same kind.
 
 ## As executor

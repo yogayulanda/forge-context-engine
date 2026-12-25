@@ -32,6 +32,7 @@ Fixed and tightened before the first real-repository trial:
 - Modes and overlays load real context files through `.forge/context/00-index.md`. They still pointed to `layers/`, `systems/`, and `knowledge/`, which `forge init` no longer creates.
 - One status vocabulary: `conventions-validation.md` uses the values the mode files define.
 - `conventions.md` is a short index again. Rules for writing `.forge/context` moved to `conventions-context.md`, loaded only by the modes that need it. Skills no longer load `conventions.md` on every request.
+- Orchestrate workers print only their own section of a specialty overlay. The planner picks specialties before writing the SDD, so the `As planner` rules now apply; it used to pick them afterwards.
 
 Added security scan guidance:
 

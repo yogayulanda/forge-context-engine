@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
@@ -68,6 +69,26 @@ class InstructionHygieneTests(unittest.TestCase):
         for path, text in self.instructions.items():
             if path.startswith(".forge/skills/") and path.endswith("SKILL.md") and "meta/conventions.md" in text:
                 self.assertIn("Open `.forge/runtime/meta/conventions.md` only when", text, path)
+
+    def test_workers_print_only_their_overlay_sections(self) -> None:
+        agents = ".forge/runtime/agents/"
+        overlays = {p: t for p, t in self.instructions.items() if p.startswith(agents + "specialties/")}
+        self.assertTrue(overlays)
+        for role in ("planner", "executor", "reviewer", "tester"):
+            command = re.search(r"`awk '(.+?)' <paths>`", self.files[f"{agents}forge-{role}.md"])
+            assert command is not None, role
+            for path, text in overlays.items():
+                if f"## As {role}" not in text:
+                    continue
+                printed = subprocess.run(["awk", command.group(1)], input=text, capture_output=True, text=True, check=True).stdout
+                headings = re.findall(r"^## (.+)$", printed, re.M)
+                wanted = {"Load", f"As {role}"} | ({"Team settings"} if role == "tester" and "## Team settings" in text else set())
+                self.assertEqual(set(headings), wanted, f"{role}: {path}")
+
+    def test_planner_picks_specialties_before_writing_the_sdd(self) -> None:
+        steps = self.files[".forge/runtime/agents/forge-planner.md"]
+        self.assertLess(steps.index("Choose specialties before"), steps.index("SDD step: follow"))
+        self.assertIn("grep -sH '^applies_when:'", steps)
 
 
 if __name__ == "__main__":

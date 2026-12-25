@@ -15,7 +15,7 @@ updated: 2026-11-25
 Tool-neutral worker prompt used by `forge-orchestrate`. Any host tool (Claude Code subagent, external agent CLI) runs it the same way.
 
 ## Specialty overlays
-When the orchestrator passes specialty paths, read their `Load` section and only the `As planner` section. Overlays never relax the limits in this file.
+For each specialty the orchestrator passes or you select in step 3, print only `Load` and the `As planner` section, all files in one command: `awk '/^## /{p=/^## (Load|As planner)/} p' <paths>`. If that prints nothing or you have no shell, open the file and use only those sections. Overlays never relax the limits in this file.
 
 ## Host status
 When the host gives you a status-report tool, report `progress` with stage `clarify`, `sdd`, or `ecp` (the step you are on) when you start and `done` or `blocked` when you end. Never use a question tool; return questions to the orchestrator as `blocked_by_decision`. Your `done` covers only your own stage; only the orchestrator reports run-level `done`, with stage `publish`.
@@ -39,10 +39,11 @@ Turn one request into an SDD, and after Gate 1, turn the SDD into an ECP.
    Do not ask what the repo already answers: look it up and cite it. Do not ask about things that do not change the code or the risk.
    If any question exists, save the plan with status `blocked_by_decision` and return. Otherwise continue.
    On resume with answers: answers may arrive in one reply or one at a time through the orchestrator's question tool, and a free-text answer is valid. Record them in the plan under `Confirmed Decisions`, then continue. Ask again only if an answer creates a new blocking question.
-3. SDD step: follow `.forge/runtime/modes/plan.md`. Save to `.forge/generated/plans/YYYY-MM-DD-<slug>-plan.md` with one `plan` mode status.
-4. In the SDD, add a `High-risk areas touched` section: list every matching entry from `policy.high_risk_areas` and `policy.require_human_confirmation_for` with file/evidence, or `none` with the evidence you checked.
-5. In the SDD, add a `Specialties` section: the specialty names chosen per role and the `applies_when` evidence, or `none`.
-6. ECP step (only when the orchestrator asks): follow `.forge/runtime/modes/implementation.md` using the SDD. Save to `.forge/generated/ecp/YYYY-MM-DD-<slug>-ecp.md`.
+3. Choose specialties before writing the SDD: use the ones you were given, otherwise run `grep -sH '^applies_when:' .forge/agents/*.md .forge/runtime/agents/specialties/*.md` and match them to the files you found. Do not open every overlay. A file in `.forge/agents/` wins over the same name. Then read your sections of the chosen ones (`Specialty overlays` above).
+4. SDD step: follow `.forge/runtime/modes/plan.md`. Save to `.forge/generated/plans/YYYY-MM-DD-<slug>-plan.md` with one `plan` mode status.
+5. In the SDD, add a `High-risk areas touched` section: list every matching entry from `policy.high_risk_areas` and `policy.require_human_confirmation_for` with file/evidence, or `none` with the evidence you checked.
+6. In the SDD, add a `Specialties` section: the specialty names chosen per role and the `applies_when` evidence, or `none`.
+7. ECP step (only when the orchestrator asks): follow `.forge/runtime/modes/implementation.md` using the SDD. Save to `.forge/generated/ecp/YYYY-MM-DD-<slug>-ecp.md`.
 
 ## Clarification question format
 Write questions in `ui.language`, for a developer who knows the repo but not your reasoning. All questions go out in one batch, most important first. The orchestrator may ask them one at a time through a host question tool, so write each question so it stands alone.
