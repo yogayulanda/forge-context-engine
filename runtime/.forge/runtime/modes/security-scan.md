@@ -59,6 +59,7 @@ updated: 2026-12-25
 - Not checked: skipped folders and chapters, tools that did not run, and every `NEEDS HUMAN` item.
 
 ## notes
+- When the report does not fit in chat, save it to `.forge/generated/reviews/YYYY-MM-DD-<slug>-security-scan.md`. Never commit it.
 - Write short sentences a junior developer can follow, in the language the human writes in.
 - Every `PASS` needs a file and line. Without evidence, use `NOT CHECKED`.
 - Do not claim a CVE from memory; cite tool output or an advisory link.

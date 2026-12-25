@@ -123,7 +123,7 @@ Your repository's existing style always wins. Forge fills the gaps with these de
 | Writing | Plans, reports, and PRs in simple English; chat in the language you write in | `.forge/adapter.md` |
 | Code | Specialty files: `backend`, `backend-go`, `frontend`, `frontend-react`, `mobile`, `mobile-react-native`, `infrastructure`, `security`, `testing` | `.forge/runtime/agents/specialties/` |
 
-`forge-orchestrate` workers read the specialty files that match the change. To set team rules, copy one to `.forge/agents/` and edit the copy, for example `.forge/agents/backend-go.md`. Your copy wins, and `forge update` never touches it.
+`forge-orchestrate` and the `plan`, `implementation`, `execute`, and `review` modes read the specialty files that match the change and name them in the reply. To set team rules, copy one to `.forge/agents/` and edit the copy, for example `.forge/agents/backend-go.md`. Your copy wins, and `forge update` never touches it.
 
 ## Configuration
 

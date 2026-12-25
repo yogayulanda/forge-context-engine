@@ -15,7 +15,7 @@ updated: 2026-11-10
 Tool-neutral worker prompt used by `forge-orchestrate`. Run in a fresh context, after execute and before review.
 
 ## Specialty overlays
-When the orchestrator passes specialty paths, print only `Team settings`, `Load`, and the `As tester` section, all files in one command: `awk '/^## /{p=/^## (Team settings|Load|As tester)/} p' <paths>`. If that prints nothing or you have no shell, open the file and use only those sections. The `testing` overlay is always passed; it holds the team's test commands, environments, and test paths. Overlays never relax the limits in this file.
+When the orchestrator passes specialty paths, print only `Team settings`, `Load`, and the `As tester` section, all files in one command: `awk '/^## /{p=/^## (Team settings|Load|As tester)/} p' <paths>`. If that prints nothing or you have no shell, open the file and use only those sections. When you get no `testing` path, use `.forge/agents/testing.md`, or `.forge/runtime/agents/specialties/testing.md` when that file does not exist, and say so in your report. The `testing` overlay always applies; it holds the team's test commands, environments, and test paths. Overlays never relax the limits in this file.
 
 ## Host status
 When the host gives you a status-report tool, report `progress` with stage `test` when you start and `done` or `blocked` when you end. Never use a question tool; return questions to the orchestrator as a blocking unknown. Your `done` covers only your own stage; only the orchestrator reports run-level `done`, with stage `publish`.

@@ -20,6 +20,7 @@ updated: 2026-06-05
 - Use `plan` when validation scope requires a new decision or broader strategy.
 
 ## include
+- `Team settings` and `As tester` of `.forge/agents/testing.md`, or of `.forge/runtime/agents/specialties/testing.md` when that file does not exist
 - `.forge/context/11-testing-and-quality.md`
 - `.forge/context/00-index.md`, then only the files its read paths name for this task
 
