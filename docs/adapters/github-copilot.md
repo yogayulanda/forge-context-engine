@@ -2,7 +2,7 @@
 
 GitHub Copilot enters Forge through repository instructions plus repo-local Forge skill exports.
 
-Copilot support is opt-in. Default target-repo output includes `AGENTS.md`, `.github/copilot-instructions.md`, `.github/skills/**/SKILL.md`, and `.forge/skills/**/SKILL.md`. Claude files remain optional and are installed only when Claude is selected.
+Copilot support is opt-in. Default target-repo output includes `AGENTS.md`, `.github/copilot-instructions.md`, `.github/skills/**/SKILL.md`, `.github/agents/forge-*.agent.md`, and `.forge/skills/**/SKILL.md`. Claude files remain optional and are installed only when Claude is selected.
 
 ## How Invocation Works
 
@@ -67,12 +67,43 @@ The Copilot adapter must not:
 
 - contain repo-specific cognition
 - duplicate Forge mode semantics
-- create tool-specific orchestration
+- create tool-specific orchestration rules; `.github/agents/` files only point to `forge-orchestrate`
 - imply command chaining
 - define execution triggers or scheduler behavior
 
 The same prompt should produce different answers in different repositories only because local `.forge/context` and repository evidence differ.
 
-## forge-orchestrate worker (unverified)
+## Run forge-orchestrate in Copilot CLI
 
-`forge-orchestrate` can hand a worker role to an external agent CLI through `run.worker: cli` and `run.worker_command`. Forge does not define, document, or test GitHub Copilot CLI flags for this. Confirm on your own machine that the CLI can read a prompt file non-interactively and edit files in the working tree before you set `run.worker: cli`.
+`forge init --tools copilot` (or `forge update --tools copilot`) installs five custom agents in `.github/agents/`: `forge-orchestrator` and the workers `forge-planner`, `forge-executor`, `forge-tester`, and `forge-reviewer`.
+
+1. Start Copilot in the repository root and accept the question that asks whether you trust the folder.
+2. Start the orchestrator with your request:
+
+   ```bash
+   copilot --agent forge-orchestrator
+   ```
+
+   ```text
+   Remove dead code in internal/transfer
+   ```
+
+3. The first thing it does is run `git tag --list`, and this must be **denied**. That proves the git guard is on. If it is not denied, the agent stops.
+
+Why the agent and not only the `/forge-orchestrate` skill: the git guard hook sits in the agent file. A normal Copilot session does not load it, so your own `git merge` and `git tag` keep working there.
+
+| Role | The guard blocks |
+|---|---|
+| `forge-orchestrator` | push to the default branch, force push, `git merge`, `git tag`, `gh pr merge` |
+| planner, executor, tester | also `git commit`, every `git push`, `reset`, `checkout`, `stash`, and similar |
+| reviewer | also `git add`, `fetch`, `pull`, and `gh pr create`; it has no edit tool |
+
+Needs `python3` on the `PATH`. Without it the hook fails and Copilot denies every shell command, so nothing runs unguarded.
+
+Do not start it with `--allow-all-tools` in a repository that matters: the guard covers git commands only, and Copilot's own approval prompt covers the rest.
+
+What was tested: Copilot CLI 1.0.129 on Linux with a scripted stand-in for the model. All five agents load, each role's guard blocks what the table says, and the reviewer has no edit tool. Not tested yet: a full run with a real Copilot model, Windows PowerShell, and Copilot in VS Code.
+
+Copilot has no turn limit per worker, unlike `maxTurns` in Claude Code. To cap the cost of a run, use Copilot's `--max-ai-credits`.
+
+`run.worker: cli` with Copilot CLI as an external worker stays unverified. You do not need it here; keep the default `run.worker: subagent`.

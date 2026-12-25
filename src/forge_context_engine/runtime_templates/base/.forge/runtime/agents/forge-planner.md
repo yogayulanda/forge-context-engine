@@ -40,10 +40,17 @@ Turn one request into an SDD, and after Gate 1, turn the SDD into an ECP.
    If any question exists, save the plan with status `blocked_by_decision` and return. Otherwise continue.
    On resume with answers: answers may arrive in one reply or one at a time through the orchestrator's question tool, and a free-text answer is valid. Record them in the plan under `Confirmed Decisions`, then continue. Ask again only if an answer creates a new blocking question.
 3. Choose specialties before writing the SDD: use the ones you were given, otherwise run `grep -sH '^applies_when:' .forge/agents/*.md .forge/runtime/agents/specialties/*.md` and match them to the files you found. Do not open every overlay. A file in `.forge/agents/` wins over the same name. Then read your sections of the chosen ones (`Specialty overlays` above).
-4. SDD step: follow `.forge/runtime/modes/plan.md`. Save to `.forge/generated/plans/YYYY-MM-DD-<slug>-plan.md` with one `plan` mode status.
-5. In the SDD, add a `High-risk areas touched` section: list every matching entry from `policy.high_risk_areas` and `policy.require_human_confirmation_for` with file/evidence, or `none` with the evidence you checked.
-6. In the SDD, add a `Specialties` section: the specialty names chosen per role and the `applies_when` evidence, or `none`.
-7. ECP step (only when the orchestrator asks): follow `.forge/runtime/modes/implementation.md` using the SDD. Save to `.forge/generated/ecp/YYYY-MM-DD-<slug>-ecp.md`.
+4. Write a `Request brief` as the first section of the SDD, so a short request becomes a complete one. Print the matching section of the request types with `awk '/^## /{p=/^## (<type>)/} p' .forge/runtime/agents/request-types.md` (`feature`, `bugfix`, `dead-code`, `refactor`, `performance`, `dependency`, `other`), collect the evidence it asks for, then write, in at most 20 lines:
+   - `Request`: the human's words, unchanged.
+   - `Type`, `Goal` (the result the human wants), `In scope` and `Out of scope` (real paths).
+   - `Evidence`: what you proved, with file:line or command output.
+   - `Risks`: what could break, and who would notice.
+   - `Done when`: checks a person can run.
+   Never add a goal the human did not ask for; put extra ideas under `Out of scope`. When the request covers a whole repository, list all findings first, plan only a batch one person can review in one MR/PR, and list the rest as follow-up.
+5. SDD step: follow `.forge/runtime/modes/plan.md`. Save to `.forge/generated/plans/YYYY-MM-DD-<slug>-plan.md` with one `plan` mode status.
+6. In the SDD, add a `High-risk areas touched` section: list every matching entry from `policy.high_risk_areas` and `policy.require_human_confirmation_for` with file/evidence, or `none` with the evidence you checked.
+7. In the SDD, add a `Specialties` section: the specialty names chosen per role and the `applies_when` evidence, or `none`.
+8. ECP step (only when the orchestrator asks): follow `.forge/runtime/modes/implementation.md` using the SDD. Copy `Executor rules` and `Done when` of the request type into the ECP; the executor reads the ECP, not the brief. Save to `.forge/generated/ecp/YYYY-MM-DD-<slug>-ecp.md`.
 
 ## Clarification question format
 Write questions in `ui.language`, for a developer who knows the repo but not your reasoning. All questions go out in one batch, most important first. The orchestrator may ask them one at a time through a host question tool, so write each question so it stands alone.

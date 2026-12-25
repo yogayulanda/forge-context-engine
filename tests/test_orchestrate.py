@@ -1,11 +1,17 @@
 from __future__ import annotations
 
+import io
+import json
 import re
+import subprocess
+import sys
+import tempfile
 import unittest
+from contextlib import redirect_stdout
 from pathlib import Path
 
 from forge_context_engine.install_manifest import build_managed_paths
-from forge_context_engine.runtime_ops import _build_init_files, _is_managed_file
+from forge_context_engine.runtime_ops import _build_init_files, _is_managed_file, run_init, run_update
 from forge_context_engine.runtime_templates import iter_template_files
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -668,6 +674,73 @@ class GitConventionsTests(unittest.TestCase):
         go = self.templates[".forge/runtime/agents/specialties/backend-go.md"]
         for phrase in ("https://go.dev/doc/effective_go", "https://go.dev/wiki/CodeReviewComments", "clarity, simplicity, concision, maintainability, consistency"):
             self.assertIn(phrase, go)
+
+
+COPILOT_AGENTS = {
+    "forge-orchestrator": "orchestrator",
+    "forge-planner": "worker",
+    "forge-executor": "worker",
+    "forge-tester": "worker",
+    "forge-reviewer": "read_only",
+}
+
+
+class CopilotOrchestrateTests(unittest.TestCase):
+    def test_agents_ship_only_with_copilot_and_register_their_guard_role(self) -> None:
+        files = _files(("copilot",))
+        for name, guard_role in COPILOT_AGENTS.items():
+            rel = f".github/agents/{name}.agent.md"
+            self.assertIn(f'forge_git_guard.py" {guard_role}\n', files[rel], name)
+            self.assertIn("$COPILOT_PROJECT_DIR", files[rel], name)
+            self.assertTrue(_is_managed_file(rel, "service", ("copilot",)))
+            self.assertFalse(_is_managed_file(rel, "service", ("claude",)))
+        self.assertFalse(any(rel.startswith(".github/agents/") for rel in _files(("claude", "codex"))))
+        self.assertNotIn('"edit"', files[".github/agents/forge-reviewer.agent.md"])
+
+    def test_orchestrator_proves_the_guard_with_a_command_the_guard_blocks(self) -> None:
+        agent = _files(("copilot",))[".github/agents/forge-orchestrator.agent.md"]
+        self.assertLess(agent.index("run `git tag --list`"), agent.index("orchestrate.md"))
+        self.assertIn("disable-model-invocation: true", agent)
+        guard = ROOT / "runtime/.forge/runtime/hooks/forge_git_guard.py"
+        payload = {"hook_event_name": "PreToolUse", "tool_name": "Bash", "tool_input": {"command": "git tag --list"}, "cwd": str(ROOT)}
+        result = subprocess.run([sys.executable, "-B", str(guard), "orchestrator"], input=json.dumps(payload), capture_output=True, text=True)
+        self.assertEqual(result.returncode, 2)
+        answer = json.loads(result.stdout)
+        self.assertEqual(answer["permissionDecision"], "deny")
+        self.assertIn("Blocked by Forge git guard", answer["permissionDecisionReason"])
+
+    def test_update_keeps_the_users_own_copilot_agents(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp, redirect_stdout(io.StringIO()):
+            target = Path(tmp)
+            run_init(target=target, profile="service", selected_tools=("copilot",), dry_run=False, assume_yes=True)
+            own = target / ".github/agents/my-agent.agent.md"
+            own.write_text("mine\n", encoding="utf-8")
+            # Removing Copilot stops for a manual look instead of deleting a folder that holds the user's files.
+            for tools, status in ((None, 0), (("claude",), 1)):
+                self.assertEqual(run_update(target=target, dry_run=False, assume_yes=True, selected_tools=tools), status)
+                self.assertEqual(own.read_text(encoding="utf-8"), "mine\n")
+
+
+class RequestBriefTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.templates = iter_template_files("base")
+
+    def test_request_reaches_the_planner_word_for_word(self) -> None:
+        mode = self.templates[MODE]
+        self.assertIn("pass the human's request to the planner word for word", mode)
+        self.assertNotIn("request: <one line", mode)
+
+    def test_planner_can_print_every_request_type_it_names(self) -> None:
+        planner = self.templates[".forge/runtime/agents/forge-planner.md"]
+        types = self.templates[".forge/runtime/agents/request-types.md"]
+        self.assertLess(planner.index("Write a `Request brief`"), planner.index("SDD step: follow"))
+        listed = re.findall(r"`([a-z-]+)`", planner.split("request-types.md` (", 1)[1].split(")", 1)[0])
+        self.assertEqual(listed, re.findall(r"^## (.+)$", types, re.M))
+        for name in listed:
+            section = types.split(f"\n## {name}\n", 1)[1].split("\n## ", 1)[0]
+            self.assertIn("- Prove", section, name)
+            self.assertIn("- Done when:", section, name)
+        self.assertIn("Copy `Executor rules` and `Done when`", planner)
 
 
 if __name__ == "__main__":

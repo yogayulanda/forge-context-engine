@@ -77,7 +77,7 @@ Not sure which one fits? See [Mode Selection](docs/mode-selection.md).
 | Tool | Example | Entry file |
 |---|---|---|
 | Claude Code | `/forge-plan` | `CLAUDE.md`, `.claude/` |
-| GitHub Copilot | `/forge-plan` | `.github/copilot-instructions.md`, `.github/skills/` |
+| GitHub Copilot | `/forge-plan` | `.github/copilot-instructions.md`, `.github/skills/`, `.github/agents/` |
 | Codex | `$forge-plan` | `AGENTS.md` |
 | OpenCode | `Use Forge plan mode for ...` | `AGENTS.md`, `.opencode/skills/` |
 
@@ -87,9 +87,12 @@ Details per tool are in [docs/adapters](docs/adapters/README.md).
 
 One command takes a request to a pull request that is ready for human review:
 
-```text
-/forge-orchestrate add a status filter to GET /history
-```
+| Tool | Start it with |
+|---|---|
+| Claude Code | `/forge-orchestrate add a status filter to GET /history` |
+| Copilot CLI | `copilot --agent forge-orchestrator`, then type the request |
+
+A short request is enough. The planner turns it into a brief first: goal, scope, evidence from the code, risks, and how to check the result. For "remove dead code", for example, it must prove that each item is unused before the item goes into the plan.
 
 | Worker | Job |
 |---|---|
@@ -105,7 +108,7 @@ Rules it follows:
 - Review and test findings are fixed in at most 2 rounds. After that it stops and reports.
 - It pushes a feature branch and opens a PR/MR. It never merges, tags, or deploys.
 
-Status: tested by contract tests and used on this repository, not yet proven on a large production repository. On Claude Code, also [register the git guard](docs/adapters/claude.md) for your main session; it blocks pushes to the default branch and merges.
+Status: tested by contract tests and used on this repository, not yet proven on a large production repository. A git guard hook blocks pushes to the default branch and merges. On Claude Code, [register it once](docs/adapters/claude.md) for your main session. On [Copilot CLI](docs/adapters/github-copilot.md) it is part of the agent.
 
 ## Coding Standards
 
@@ -190,8 +193,8 @@ What `forge update` does with your changes:
 ## Known Limitations
 
 - Installation needs `uv`; there is no PyPI package.
-- These rules are instructions to an AI model. Only the git guard hook on Claude Code blocks commands technically, so review every PR/MR.
-- Copilot CLI as a `forge-orchestrate` worker is not verified.
+- These rules are instructions to an AI model. Only the git guard hook (Claude Code and Copilot CLI) blocks commands technically, so review every PR/MR.
+- `forge-orchestrate` on Copilot CLI is tested with a scripted model, not yet with a real one.
 - A workspace repository coordinates linked services; it does not replace each service's own context.
 
 ## Troubleshooting

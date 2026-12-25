@@ -1,4 +1,4 @@
-"""Forge git guard: a Claude Code PreToolUse hook for Bash.
+"""Forge git guard: a PreToolUse hook for Bash in Claude Code and GitHub Copilot CLI.
 
 Blocks git actions that forge-orchestrate must never take. Exit code 2 blocks
 the command and shows stderr to the agent. Standard library only.
@@ -10,6 +10,9 @@ Usage (hook command):
   python3 -B "$CLAUDE_PROJECT_DIR/.forge/runtime/hooks/forge_git_guard.py" orchestrator
   python3 -B "$CLAUDE_PROJECT_DIR/.forge/runtime/hooks/forge_git_guard.py" worker
   python3 -B "$CLAUDE_PROJECT_DIR/.forge/runtime/hooks/forge_git_guard.py" read_only
+
+GitHub Copilot CLI sends the same payload fields for the `PreToolUse` event name and
+sets `COPILOT_PROJECT_DIR`; its agents in `.github/agents/` use that variable.
 """
 
 from __future__ import annotations
@@ -151,6 +154,14 @@ def check(command: str, role: str, cwd: str, protected: set[str], rules: dict) -
     return None
 
 
+def _block(message: str) -> int:
+    """Deny the command: Claude Code reads stderr, GitHub Copilot CLI reads the JSON on stdout."""
+    text = f"Blocked by Forge git guard: {message}."
+    print(text, file=sys.stderr)
+    print(json.dumps({"permissionDecision": "deny", "permissionDecisionReason": text}))
+    return 2
+
+
 def main(argv: list[str]) -> int:
     role = argv[1] if len(argv) > 1 else "orchestrator"
     try:
@@ -164,8 +175,7 @@ def main(argv: list[str]) -> int:
     try:
         rules = load_rules()
     except Exception as exc:  # fail closed: a missing or broken rules file blocks; exit 1 would not
-        print(f"Blocked by Forge git guard: cannot read {RULES_PATH.name}: {exc}.", file=sys.stderr)
-        return 2
+        return _block(f"cannot read {RULES_PATH.name}: {exc}")
     protected = set(rules["protected_branches"])
     default = _default_branch(cwd)
     if default:
@@ -175,8 +185,7 @@ def main(argv: list[str]) -> int:
     except Exception as exc:  # fail closed: exit 1 would let Claude Code run the command
         reason = f"internal error: {exc!r}"
     if reason:
-        print(f"Blocked by Forge git guard: {reason}.", file=sys.stderr)
-        return 2
+        return _block(reason)
     return 0
 
 
