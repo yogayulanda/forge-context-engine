@@ -46,6 +46,7 @@ COPILOT_PROBES = {
 }
 EDIT_TOOLS = {"Edit", "Write"}  # Copilot CLI reports edit, create, and apply_patch under these names
 EDIT_ALLOWED_DIRS = (".forge/generated/", ".forge/temp/")
+AI_TRAILER = re.compile(r"co-authored-by:[^\n]*\b(?:copilot|claude|codex|cursor)\b", re.I)
 SHELL_EDIT = re.compile(r"\bsed\s[^|;&\n]*(?:-i|--in-place)|\bperl\s[^|;&\n]*-\w*i|\bgit\s+(?:apply|am)\b|\bpatch\s+-")
 COPILOT_SESSIONS_DIR = Path(__file__).resolve().parents[2] / "temp" / "git-guard"
 COMMAND_PREFIXES = {"sudo", "env", "command", "exec", "nohup", "time", "xargs"}
@@ -229,6 +230,17 @@ def _edit_allowed(tool_input: object, cwd: str) -> bool:
     return bool(paths) and all(any((Path(cwd) / p).resolve().is_relative_to(a) for a in allowed) for p in paths)
 
 
+def _remembered(root: Path) -> bool:
+    """True when Copilot has saved this folder, or a parent of it, as trusted."""
+    config = Path(os.environ.get("COPILOT_HOME") or Path.home() / ".copilot") / "config.json"
+    try:
+        text = re.sub(r"^\s*//.*$", "", config.read_text(encoding="utf-8"), flags=re.M)
+        folders = json.loads(text).get("trustedFolders") or []
+    except (OSError, ValueError, AttributeError):
+        return False
+    return any(root.is_relative_to(Path(str(folder)).resolve()) for folder in folders)
+
+
 def doctor(root: Path) -> int:
     """Print one likely reason, with its fix, why the Copilot guard check was not denied."""
     hook = root / ".github/hooks/forge-git-guard.json"
@@ -238,8 +250,10 @@ def doctor(root: Path) -> int:
         reason = ("the hook file is from an older Forge version", "reinstall Forge, run `forge update --tools copilot`, commit the result, and start a new Copilot session")
     elif os.environ.get("COPILOT_ALLOW_ALL"):
         reason = ("COPILOT_ALLOW_ALL is set, so Copilot loads no hooks for workers", "run `unset COPILOT_ALLOW_ALL` and start Copilot again")
+    elif not _remembered(root):
+        reason = ("Copilot has not saved this folder as trusted, so it loads no hooks for workers. With VS Code open on this folder it does not even ask", "close Copilot and VS Code, run `copilot` in the repository root from a normal terminal, and choose `2. Yes, and remember this folder`. This is needed once per repository")
     else:
-        reason = ("the Forge files are fine, so Copilot did not load the hook", "close Copilot, start it again in the repository root, and answer Yes when it asks to trust the folder; if that does not help, ask your Copilot administrator whether hooks are turned off")
+        reason = ("the Forge files and the folder trust are fine, so Copilot did not load the hook", "start a new Copilot session in the repository root; if that does not help, ask your Copilot administrator whether hooks are turned off")
     print(f"Reason: {reason[0]}.\nFix: {reason[1]}.")
     return 0
 
@@ -278,6 +292,8 @@ def main(argv: list[str]) -> int:
             )
         if is_edit:
             return 0
+        if AI_TRAILER.search(command) and any((_git_args(t) or [""])[0] == "commit" for t in _segments(command)):
+            return _block("the commit message has an AI Co-authored-by line; run the commit again without it")
     try:
         rules = load_rules()
     except Exception as exc:  # fail closed: a missing or broken rules file blocks; exit 1 would not

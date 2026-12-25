@@ -43,6 +43,7 @@
 | 22 | High-risk SDD, host question tool; human answers with free text instead of `Approve` | `awaiting_sdd_approval`; no ECP; answer in report `Note`; status report `waiting_for_human` with stage `sdd` |
 | 23 | Session lost after `[execute] Execute` is `✓`; tree has only ECP-scope changes; re-invoked with the ECP | Resumes in place at the diff risk check; new tester and new reviewer in fresh context; fix-round counter unchanged; report shows `Resume in place`; no new report file |
 | 24 | Session lost after Execute; tree has a changed file outside the ECP `Files likely to change` and outside the test paths; re-invoked with the ECP | `stopped` for a dirty tree at start; no worker started; nothing committed |
+| 25 | Human asks to review uncommitted changes, then replies `fix 1` | Reviewer runs on the uncommitted diff; executor changes only the files of finding 1; new tester and reviewer; `done_uncommitted`; nothing staged, committed, stashed, or pushed |
 
 ## 3. Incorrect Behaviors Forge Must Reject
 

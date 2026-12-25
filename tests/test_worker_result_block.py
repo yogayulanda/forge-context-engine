@@ -128,6 +128,7 @@ class WorkerResultModeRulesTests(unittest.TestCase):
             statuses,
             [
                 "- `mr_opened`",
+                "- `done_uncommitted`",
                 "- `awaiting_clarification`",
                 "- `awaiting_sdd_approval`",
                 "- `stopped`",

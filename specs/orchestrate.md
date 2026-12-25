@@ -95,6 +95,8 @@ The orchestrator stops, does not commit or push, leaves changes uncommitted on t
 - the staged files differ from the ECP-scope files, the tester's added test files, and the report `Artifacts` table paths;
 - the full test suite is red after the fix rounds.
 
+A review of uncommitted changes, and the fix of its findings, is a separate path (`uncommitted changes review` in the mode file). There the dirty tree is the input, so the dirty-tree and protected-branch stops do not apply. The human's reply that names the findings is Gate 1. The run ends with `done_uncommitted`: nothing is staged, committed, stashed, or pushed.
+
 ## 6a. Git guard
 
 Some stops are enforced by a script instead of the agent's judgment. `.forge/runtime/hooks/forge_git_guard.py` runs as a Claude Code `PreToolUse` hook on Bash and blocks with exit code 2:
@@ -122,7 +124,7 @@ run:
 ```
 
 - `subagent`: the host tool's own subagents. Verified target: Claude Code subagents via `.claude/agents/`.
-- `subagent` on GitHub Copilot CLI: `.github/agents/forge-<role>.agent.md`, started by the `forge-orchestrator` agent through the `task` tool. `.github/hooks/forge-git-guard.json` runs the git guard with role `copilot` for every shell command. The guard picks the real role from the agent type, or from the check command that every Forge agent runs first (`git tag --list forge-guard`, `forge-guard-worker`, or `forge-guard-read-only`). That command stores the role for the session in `.forge/temp/git-guard/` and must be denied; an agent whose check is not denied stops. Sessions that never run it are not restricted. The same hook denies file edits, and common shell edits such as `sed -i`, for everyone except the executor and the tester; the orchestrator and planner may write only under `.forge/generated/` and `.forge/temp/`. The orchestrator agent also has no edit tool.
+- `subagent` on GitHub Copilot CLI: `.github/agents/forge-<role>.agent.md`, started by the `forge-orchestrator` agent through the `task` tool. `.github/hooks/forge-git-guard.json` runs the git guard with role `copilot` for every shell command. The guard picks the real role from the agent type, or from the check command that every Forge agent runs first (`git tag --list forge-guard`, `forge-guard-worker`, or `forge-guard-read-only`). That command stores the role for the session in `.forge/temp/git-guard/` and must be denied; the orchestrator stops when its check is not denied. A worker whose check is not denied continues without git writes, and the orchestrator compares HEAD, refs, stashes, and the index before and after every worker. Sessions that never run it are not restricted. The same hook denies file edits, and common shell edits such as `sed -i`, for everyone except the executor and the tester; the orchestrator and planner may write only under `.forge/generated/` and `.forge/temp/`. The orchestrator agent also has no edit tool.
 - `cli`: any external agent CLI that accepts a prompt file non-interactively. **GitHub Copilot CLI support is unverified**: Forge does not define or test its flags. Users must confirm the command on their own machine before relying on it.
 - `host`: a host that runs the orchestrator as a long-lived service (for example a dashboard or chat bridge) dispatches every role through its own tool. The host defines the tool name and shape; Forge ships no host code. After each dispatch the orchestrator ends its turn; the host resumes the same orchestrator session with the worker result, and a fresh session needs a human re-invocation from the named SDD or ECP. A resume only completes the pending dispatch: the worker result is data for that one role, never a human answer, Gate 1 approval, or verdict for another role. After any stop status, continue only through `next mode transitions`. The host should run the `worker` git guard before worker shell commands (`read_only` for the reviewer); when the orchestrator cannot confirm it, the report `Note` says `worker git guard not confirmed`. The host should also enforce role `orchestrator` on orchestrator shell commands; when the orchestrator cannot confirm it, the report `Note` says `orchestrator git guard not confirmed`. A missing dispatch tool stops the run with `blocked_by_environment`.
 
@@ -133,7 +135,7 @@ Worker handoff (all `run.worker` values): `cli` and `host` dispatch send a `FORG
 Optional. A host may give the orchestrator a status-report tool, a question tool, or both; each works on its own, and without them the run stops and waits as in sections 4b and 5. The host defines the tool names and shapes; Forge ships no tool code.
 
 - Stage IDs: `clarify`, `sdd`, `ecp`, `execute`, `test`, `review`, `publish`. Every report step line carries one.
-- Host states: `progress`, `waiting_for_human`, `blocked`, `done`. Mapping: `mr_opened` -> `done`; `awaiting_clarification`, `awaiting_sdd_approval`, `stopped`, `review_unresolved` -> `waiting_for_human`; `blocked_by_environment` -> `blocked`. Forge statuses (section 10) do not change.
+- Host states: `progress`, `waiting_for_human`, `blocked`, `done`. Mapping: `mr_opened`, `done_uncommitted` -> `done`; `awaiting_clarification`, `awaiting_sdd_approval`, `stopped`, `review_unresolved` -> `waiting_for_human`; `blocked_by_environment` -> `blocked`. Forge statuses (section 10) do not change.
 - Questions: one open question at a time, in plan order, each with 2 to 4 short option labels and exactly one recommended label. A free-text answer is valid and recorded under `Confirmed Decisions`.
 - Gate 1 through the question tool: one question with `Approve <SDD path>` and `Stop`, and no recommended or default option; only `Approve` continues, meaning the selected `Approve <SDD path>` option, never free text that reads like approval. An answer the host picked by default, by preselection, or on expiry counts as a timeout, never as `Approve`. Free text or a timeout stops with `awaiting_sdd_approval`. Clarification questions never show an `Approve <SDD path>` option, and a clarification answer is never Gate 1 approval.
 - Timeout: the orchestrator reports `waiting_for_human` with the open question, lists the answers received so far in the report `Note`, stops with `awaiting_clarification` or `awaiting_sdd_approval`, and ends the turn; resume follows the mode's `next mode transitions`.
@@ -152,7 +154,7 @@ When an orchestrator session is lost mid-run, the human re-invokes `forge-orches
 
 ## 10. Statuses
 
-`mr_opened`, `awaiting_clarification`, `awaiting_sdd_approval`, `stopped`, `review_unresolved`, `blocked_by_environment`.
+`mr_opened`, `done_uncommitted`, `awaiting_clarification`, `awaiting_sdd_approval`, `stopped`, `review_unresolved`, `blocked_by_environment`.
 
 ## 11. Validation
 
