@@ -42,7 +42,7 @@ Run one request through `plan -> implementation -> execute -> test -> review` by
 ## roles
 | Role | Prompt | Runs mode | May edit |
 |---|---|---|---|
-| Orchestrator | this file | sequencing, gates, git, MR/PR, report | `.forge/generated/` only; never application code |
+| Orchestrator | this file | sequencing, gates, git, MR/PR, report | `.forge/generated/`, and `.forge/agents/team-lessons.md` for approved lessons; never application code |
 | Planner | `.forge/runtime/agents/forge-planner.md` | `plan`, then `implementation` | `.forge/generated/plans/`, `ecp/` |
 | Executor | `.forge/runtime/agents/forge-executor.md` | `execute` | files inside ECP scope, `.forge/generated/reports/` |
 | Tester | `.forge/runtime/agents/forge-tester.md` | integration/e2e scenarios + full regression, fresh context | test paths only, `.forge/generated/reports/` |
@@ -52,7 +52,7 @@ Run one request through `plan -> implementation -> execute -> test -> review` by
 - A specialty is an overlay file with a `Load` section and one `As <role>` section per role it applies to. It never changes role steps, gates, stop conditions, or tool limits.
 - Lookup per name: `.forge/agents/<name>.md` (user-owned, wins) then `.forge/runtime/agents/specialties/<name>.md` (Forge-provided examples).
 - Selection order: names passed with `--as`; otherwise the planner matches each specialty's `applies_when` against the files the request touches, before writing the SDD, and lists the result in the SDD under `Specialties`; in `uncommitted changes review` the orchestrator matches them; otherwise no overlay.
-- `tech-lead` always applies to the orchestrator; `testing` always applies to the tester.
+- `tech-lead` always applies to the orchestrator; `testing` always applies to the tester. `.forge/agents/team-lessons.md`, when it exists, always applies to every worker.
 - When the SDD lists any high-risk area, run one extra reviewer with the `security` specialty in addition to the normal reviewer. Both must return `accept`.
 - Pass the role prompt and the selected overlay paths to each worker. Do not inline their content.
 
@@ -163,6 +163,18 @@ Use this path when the human asks for a security scan of the whole repository or
 
 Scan reports describe how to attack the system: never stage them, and in the commit and MR/PR describe the fix, not the attack.
 
+## run log
+After every run, also after `uncommitted changes review`, `full security scan`, and a stop, add one row to `.forge/generated/reports/run-log.md`. Create the file with its header when it is missing. It is local, and it is never staged.
+
+```markdown
+| Date | Path | Slug | Status | Fix rounds | Questions | Problem, in one line |
+|---|---|---|---|---|---|---|
+```
+- `Path`: `normal`, `uncommitted`, `scan`, or `learn`. `Questions`: how many you asked the human, approvals not counted.
+- `Problem`: the cause of a fix round, a stop, or a correction by the human, or `none`.
+- When the same cause is already in the log, or the finding was CRITICAL, add one line to the **Details** of your reply: this can become a rule with `forge-learn`.
+- When the human asks to learn from runs, or to remember a lesson, follow `.forge/runtime/modes/learn.md` yourself. No worker, branch, or clean tree is needed.
+
 ## stop conditions
 Stop immediately and report. Do not commit or push: leave changes uncommitted on the feature branch so the human can inspect or discard them. Stop when any of these happens:
 - Validation is red, or required validation cannot run (`blocked_by_environment`).
@@ -239,7 +251,7 @@ A stop is never a reason to do the work without workers. The orchestrator does n
 <link, or `not opened` with reason>
 
 ## Lessons (proposals only)
-- Clarify misses, repeated review findings, or retries, each with a proposed one-line edit to `.forge/agents/<name>.md` or a `.forge/context-patches/` entry. The human decides; workers never edit these files.
+- Clarify misses, repeated review findings, or retries, each with a proposed one-line rule for `.forge/agents/team-lessons.md` or a `.forge/context-patches/` entry. `forge-learn` picks them up. The human decides; workers never edit these files.
 ```
 Step markers: `✓` done, `✱` in progress or waiting, `○` not started, `✗` stopped here. Each step line carries its stage ID in brackets; fix rounds repeat the `[execute]`, `[test]`, and `[review]` lines. The report is a human-readable trace, not resumable workflow state; resume starts from the named SDD or ECP artifact, except a `host` resume of the same orchestrator session (see `worker dispatch`) and a resume in place (step 1a), which reads only the `Run` branch, the step markers, the `Artifacts` paths, and the `Review rounds` row count.
 

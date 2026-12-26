@@ -48,6 +48,7 @@ Scenario compatibility skills:
 | Incident/regression diagnosis | `forge-incident` | `ask` / `plan` / `implementation` / `execute` / `review` |
 | Behavior-preserving cleanup | `forge-refactor` | `plan` / `implementation` / `execute` / `review` |
 | Read-only security scan of existing code | `forge-security-scan` | `ask` / `plan` / `implementation` / `execute` / `review` |
+| Rules from repeated problems | `forge-learn` | none; writes only approved rules |
 
 For `execute`, the `forge-execute` skill requires an approved ECP, stops on unclear scope, stops on policy/high-risk decisions without human approval, and reports validation honestly.
 

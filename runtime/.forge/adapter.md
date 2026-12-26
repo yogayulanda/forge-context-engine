@@ -48,7 +48,7 @@ verify-context | update-context
 - `verify-context` checks `.forge/context` health only.
 - `update-context` refreshes active curated context under `.forge/context/` only.
 
-`security-scan` is scenario guidance for a read-only scan of existing code, not a core mode. See `.forge/runtime/modes/security-scan.md`.
+`security-scan` is scenario guidance for a read-only scan of existing code, not a core mode. See `.forge/runtime/modes/security-scan.md`. `learn` turns repeated problems from earlier runs into rules the human approves, also not a core mode. See `.forge/runtime/modes/learn.md`.
 
 Legacy names such as `planning`, `testing`, `incident`, and `refactor` are not active core modes. If present, they are legacy aliases or scenario guidance only.
 
@@ -63,6 +63,7 @@ Most requests name no mode, for example "remove dead code" or "why does this ret
 | To apply an ECP they approved | `execute` |
 | An opinion on a diff, branch, or MR/PR | `review` |
 | One request run from plan to MR/PR by agents, asked for in those words | `orchestrate` |
+| To learn from earlier runs, or to remember a lesson | `learn` |
 
 An error or incident starts with `ask` to find the cause. A plain request alone is never approval for Gate 1 or Gate 2. Workers of `forge-orchestrate` skip this section: their role names the mode.
 
@@ -87,6 +88,11 @@ If the `.forge/context` files you need still hold only headings and placeholders
 6. Use `.forge/runtime/meta/context-manifest.md` only when you do not know which file to open.
 7. If `.forge/workspace.yaml` exists, treat it as a thin coordination layer for cross-repo planning only; it does not replace service-repo context.
 8. Load only the smallest relevant repository evidence and scoped `.forge/context` needed for the task.
+
+Personal profile (optional): when `.forge/forge.local.yaml` exists and has `personal.profile`, read that one file.
+- Use it only for how you talk to the human: language, tone, level of detail, and what they already know. Forge rules, repository rules, and the human's message win.
+- It is private. Never quote, copy, or mention its content in code, artifacts, commits, MR/PR text, Forge feedback, or a worker prompt. `forge-orchestrate` workers never read it.
+- When the file is missing or you may not read it, say so once and continue.
 
 Do not broad-load `.forge/context`, do not load every mode file by default, and do not load compatibility/scenario files unless the request or evidence makes them relevant. For small plans, inspect the smallest relevant code surface first. If context remains insufficient, state what is missing instead of reading everything.
 
