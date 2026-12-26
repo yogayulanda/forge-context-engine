@@ -46,6 +46,8 @@ Fixed and tightened before the first real-repository trial:
 - `forge-orchestrate` adds no Forge files to the commit or MR/PR when the repository ignores `.forge/`.
 - `forge-orchestrate` can scan a whole repository for security problems: it splits the repository into parts, scans each with a fresh reviewer, confirms the findings, and fixes the ones you name in one MR/PR per batch.
 - Every fix now uses the coding standards (`backend`, `backend-go`, and the other specialties), also after a review of uncommitted changes or a security scan. Before, only a run with a plan picked them. The executor and reviewer pick them themselves when they get none, and name them in the report.
+- `forge-learn`: turns problems that repeat across runs into at most 3 rules. You approve them, they go to `.forge/agents/team-lessons.md`, and every worker reads them. `forge-orchestrate` logs each run for it in `.forge/generated/reports/run-log.md`.
+- Optional personal profile: `personal.profile` in the git-ignored `.forge/forge.local.yaml` names one file with your chat preferences.
 - `forge update` no longer stops when a Forge file was edited in the repository. It saves the edited copy to `.forge/temp/update-backup/`, refreshes the file, and continues. When another conflict stops it, the report says that nothing changed.
 - `plan`, `implementation`, `execute`, and `review` now load the specialty files without `forge-orchestrate` too (`Coding standards` in `.forge/adapter.md`) and name them in the reply. Before, only orchestrate workers read them.
 - The tester and the orchestrator find `testing` and `tech-lead` themselves. A security fix always gets a security reviewer, the full scan passes the `security` specialty, and `infrastructure` has executor rules.

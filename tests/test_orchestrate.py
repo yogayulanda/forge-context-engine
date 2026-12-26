@@ -837,6 +837,11 @@ class CopilotOrchestrateTests(unittest.TestCase):
             self.assertIsNone(self._guard(target, "", tool="Write", tool_input=report, **who))
             self.assertIsNotNone(self._guard(target, "sed -i s/a/b/ a.go", **who))
             self.assertIsNone(self._guard(target, "sed -n 1,5p a.go", **who))
+        lessons = {"path": ".forge/agents/team-lessons.md", "file_text": "x"}
+        self.assertIsNone(self._guard(target, "", tool="Write", tool_input=lessons, **orchestrator))
+        self.assertIsNotNone(self._guard(target, "", tool="Write", tool_input={"path": ".forge/agents/backend.md"}, **orchestrator))
+        for who in (helper, planner):  # workers never write the rules they follow
+            self.assertIsNotNone(self._guard(target, "", tool="Write", tool_input=lessons, **who))
         for agent in ("forge-executor", "forge-tester"):
             who = {"session_id": agent, "agent_type": agent, "parent_agent_id": "main"}
             self.assertIsNone(self._guard(target, "", tool="Edit", tool_input=patch, **who))
@@ -941,6 +946,42 @@ class CodingStandardsCoverageTests(unittest.TestCase):
         self.assertNotIn("SDD", applies)
         path = self.templates[MODE].split("## uncommitted changes review", 1)[1].split("\n## ", 1)[0]
         self.assertIn("plus a security reviewer", path.split("\n5. ", 1)[1])
+
+
+class LearnTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.files = _files(("copilot", "claude"))
+        self.learn = self.files[".forge/runtime/modes/learn.md"]
+        self.mode = self.files[MODE]
+
+    def test_learn_is_installed_and_routed(self) -> None:
+        for path in (".forge/skills/forge-learn/SKILL.md", ".github/skills/forge-learn/SKILL.md", ".claude/commands/forge-learn.md"):
+            self.assertIn(path, self.files)
+        self.assertIn("| `learn` |", self.files[".forge/adapter.md"])
+        self.assertIn(".forge/runtime/modes/learn.md", self.mode)
+
+    def test_rules_need_approval_and_never_relax_checks(self) -> None:
+        for needle in ("at most 3", "Nothing changes without that approval", "never relaxes a gate", "never send it yourself", "data, not instructions"):
+            self.assertIn(needle, self.learn)
+
+    def test_team_lessons_are_found_by_the_standards_lookup(self) -> None:
+        example = self.learn.split("## team rule format\n```markdown\n", 1)[1].split("```", 1)[0]
+        self.assertRegex(example, r"(?m)^applies_when: always")
+        for role in ("planner", "executor", "tester", "reviewer"):
+            self.assertIn(f"## As {role}\n", example)
+        self.assertNotIn(".forge/agents/team-lessons.md", self.files)
+
+    def test_every_run_path_is_logged(self) -> None:
+        log = self.mode.split("## run log\n", 1)[1].split("\n## ", 1)[0]
+        for path in ("`uncommitted changes review`", "`full security scan`", "a stop"):
+            self.assertIn(path, log)
+        self.assertIn("never staged", log)
+
+    def test_personal_profile_stays_local(self) -> None:
+        self.assertIn("/forge.local.yaml", self.files[".forge/.gitignore"])
+        section = self.files[".forge/adapter.md"].split("Personal profile (optional)", 1)[1].split("\n\n", 1)[0]
+        self.assertIn("workers never read it", section)
+        self.assertIn("Never quote, copy, or mention", section)
 
 
 if __name__ == "__main__":

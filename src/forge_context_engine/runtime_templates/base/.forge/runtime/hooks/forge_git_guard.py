@@ -46,6 +46,7 @@ COPILOT_PROBES = {
 }
 EDIT_TOOLS = {"Edit", "Write"}  # Copilot CLI reports edit, create, and apply_patch under these names
 EDIT_ALLOWED_DIRS = (".forge/generated/", ".forge/temp/")
+LESSONS_FILE = ".forge/agents/team-lessons.md"  # only the orchestrator writes rules the human approved
 AI_TRAILER = re.compile(r"co-authored-by:[^\n]*\b(?:copilot|claude|codex|cursor)\b", re.I)
 SHELL_EDIT = re.compile(r"\bsed\s[^|;&\n]*(?:-i|--in-place)|\bperl\s[^|;&\n]*-\w*i|\bgit\s+(?:apply|am)\b|\bpatch\s+-")
 COPILOT_SESSIONS_DIR = Path(__file__).resolve().parents[2] / "temp" / "git-guard"
@@ -223,10 +224,12 @@ def _edit_paths(tool_input: object) -> list[str]:
     return re.findall(r"^\*\*\* (?:(?:Add|Update|Delete) File|Move to): (.+)$", patch, re.M)
 
 
-def _edit_allowed(tool_input: object, cwd: str) -> bool:
+def _edit_allowed(tool_input: object, cwd: str, role: str) -> bool:
     root = Path(__file__).resolve().parents[3]
     paths = _edit_paths(tool_input)
     allowed = [(root / folder).resolve() for folder in EDIT_ALLOWED_DIRS]
+    if role == "orchestrator":
+        allowed.append((root / LESSONS_FILE).resolve())
     return bool(paths) and all(any((Path(cwd) / p).resolve().is_relative_to(a) for a in allowed) for p in paths)
 
 
@@ -285,7 +288,7 @@ def main(argv: list[str]) -> int:
         role, may_edit = _copilot_role(payload, command)
         if role is None:
             return 0
-        if not may_edit and (not _edit_allowed(tool_input, cwd) if is_edit else SHELL_EDIT.search(command)):
+        if not may_edit and (not _edit_allowed(tool_input, cwd, role) if is_edit else SHELL_EDIT.search(command)):
             return _block(
                 "only forge-executor and forge-tester change code in this session. Start that worker with the task tool; "
                 "if the run stopped, tell the human why and what to reply. For edits without Forge workers, the human starts a new session"

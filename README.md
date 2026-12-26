@@ -67,6 +67,7 @@ Other skills:
 | `forge-incident` | Investigate an incident |
 | `forge-refactor` | Improve code without changing behavior |
 | `forge-security-scan` | Check code against security checklists |
+| `forge-learn` | Turn repeated problems into rules you approve |
 | `forge-init` | Fill `.forge/context` for a new repository |
 | `forge-verify-context` | Check `.forge/context` for outdated content, read-only |
 | `forge-update-context` | Refresh `.forge/context` from the current code |
@@ -138,6 +139,21 @@ Edit `.forge/forge.config.yaml`. The settings most teams change:
 | `tools.validation_commands` | Commands that prove a change works, for example `make test` | empty |
 
 `forge update` keeps your edits to this file and lists new settings you do not have yet.
+
+### Learn from earlier runs
+
+`forge-orchestrate` logs every run in `.forge/generated/reports/run-log.md`. Ask for `forge-learn` when a problem repeats: it proposes at most 3 rules, and writes the ones you approve to `.forge/agents/team-lessons.md`. Every worker reads that file. When Forge itself is the cause, you get a feedback text without company data to open an issue with.
+
+### Personal profile (optional)
+
+To let Forge answer in your style, create `.forge/forge.local.yaml`. Git ignores it, so it stays on your machine:
+
+```yaml
+personal:
+  profile: /home/me/notes/forge-profile.md
+```
+
+Use a short file with your role, language, and preferred level of detail. Its text goes to your AI provider, so leave out anything your company should not see. Forge uses it only for chat, never in code, reports, or commits.
 
 ## CLI Commands
 

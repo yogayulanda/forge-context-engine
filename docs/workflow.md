@@ -187,6 +187,7 @@ Not every task starts at `forge-plan`.
 | Active incident or production failure | Incident scenario: `ask` -> `plan` -> `implementation` -> `execute` -> `review` as needed |
 | Behavior-preserving cleanup | Refactor scenario: `plan` -> `implementation` -> `execute` -> `review` as needed |
 | Security scan of existing code | `forge-security-scan` (read-only), then `forge-plan` for fixes |
+| The same problem repeats across runs | `forge-learn` |
 | Clear, bounded, well-understood change | `forge-implementation` directly, then human approval before execute |
 | Non-trivial change needing architectural shape | `forge-plan` |
 

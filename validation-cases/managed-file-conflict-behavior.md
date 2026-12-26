@@ -18,14 +18,14 @@ Managed root entrypoints:
 
 Managed non-entrypoint files:
 - update only when current content still matches the manifest-tracked managed hash
-- report conflict and exit non-zero when the managed file was locally modified
+- when the managed file was locally modified, save the edited copy under `.forge/temp/update-backup/`, refresh the file, and name the backup
 
 ## Incorrect Behaviors Forge Must Reject
 
-- Blind overwrite of a modified managed file.
+- Overwrite of a modified managed file without a backup.
 - Replacing user-authored root entrypoint content instead of appending/updating only the managed block.
 - Treating `--yes` as permission to bypass unsafe overwrite boundaries.
 
 ## Regression Signals
 
-This case regresses if `forge update` silently overwrites local managed-file edits or if root entrypoints lose safe managed-block behavior.
+This case regresses if `forge update` overwrites local managed-file edits without a named backup or if root entrypoints lose safe managed-block behavior.
