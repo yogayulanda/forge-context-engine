@@ -842,6 +842,25 @@ class CopilotOrchestrateTests(unittest.TestCase):
         lessons = {"path": ".forge/agents/team-lessons.md", "file_text": "x"}
         self.assertIsNone(self._guard(target, "", tool="Write", tool_input=lessons, **orchestrator))
         self.assertIsNotNone(self._guard(target, "", tool="Write", tool_input={"path": ".forge/agents/backend.md"}, **orchestrator))
+        for command in (
+            "cat > a.go <<'EOF'\npackage a\nEOF",
+            "echo x >> a.go",
+            "printf x | tee a.go",
+            "cp /tmp/x.go a.go",
+            "rm a.go",
+            "python3 -c \"open('a.go','w').write('x')\"",
+            "gofmt -w .",
+        ):
+            for who in (orchestrator, planner):
+                self.assertIn("only forge-executor", self._guard(target, command, **who) or "", command)
+        for command in (
+            "go test ./... > .forge/generated/runs/x/test.log 2>&1",
+            "git commit -F - <<'EOF'\nfeat: x > y\nEOF",
+            "cat > .forge/generated/runs/2026-01-01-x/review.md <<'EOF'\n> quote\nEOF",
+            "go test ./... | tee /tmp/out.txt",
+            "grep -rn 'a > b' .",
+        ):
+            self.assertIsNone(self._guard(target, command, **orchestrator), command)
         debt = {"path": "docs/tech-debt.md", "file_text": "x"}
         self.assertIsNone(self._guard(target, "", tool="Write", tool_input=debt, **orchestrator))
         self.assertIsNotNone(self._guard(target, "", tool="Write", tool_input=debt, **planner))
