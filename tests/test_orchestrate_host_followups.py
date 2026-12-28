@@ -19,7 +19,8 @@ ROOT = Path(__file__).resolve().parents[1]
 MODE = ".forge/runtime/modes/orchestrate.md"
 PLANNER = ".forge/runtime/agents/forge-planner.md"
 TESTING = ".forge/runtime/agents/specialties/testing.md"
-PLAN_PATH = ".forge/generated/plans/YYYY-MM-DD-<slug>-plan.md"
+PLAN_PATH = "`plan.md`"
+PLANNER_SAVE = "Save as `plan.md` in the `run_dir` you were given, with one `plan` mode status"
 
 
 def _step(text: str, prefix: str) -> str:
@@ -55,10 +56,10 @@ class ForgeInitInstallsFollowupsTests(unittest.TestCase):
         step2 = _step(mode, "2. Clarify")
         for token in (PLAN_PATH, "`ready_for_implementation`", "`blocked_by_decision`", "`needs_more_context`"):
             self.assertIn(token, step2, "installed orchestrate.md step 2")
-        self.assertIn("SDD -> .forge/generated/plans/<YYYY-MM-DD>-<slug>-plan.md", mode, "installed orchestrate.md report")
+        self.assertIn("SDD -> plan.md", mode, "installed orchestrate.md report")
 
     def test_ForgeInit_InstalledPlannerAndOverlay_CarryNewLines(self) -> None:
-        self.assertIn(PLAN_PATH + "` with one `plan` mode status", self._read(PLANNER), "installed forge-planner.md")
+        self.assertIn(PLANNER_SAVE, self._read(PLANNER), "installed forge-planner.md")
         self.assertIn("Assert key tokens, not whole sentences or prose rows.", self._read(TESTING), "installed testing.md")
 
     def test_ForgeInit_NoInstalledFileNamesSddFileOrDraftStatus(self) -> None:
@@ -81,7 +82,7 @@ class ShippedRuntimeHasOneSddNameTests(unittest.TestCase):
 
     def test_RuntimePlannerCopy_NamesPlanPathWithPlanStatus(self) -> None:
         text = (ROOT / "runtime" / PLANNER).read_text(encoding="utf-8")
-        self.assertIn(PLAN_PATH + "` with one `plan` mode status", text, "forge-planner.md (runtime/)")
+        self.assertIn(PLANNER_SAVE, text, "forge-planner.md (runtime/)")
 
 
 class FailurePathTests(unittest.TestCase):
@@ -93,7 +94,7 @@ class FailurePathTests(unittest.TestCase):
     def test_SddNameCheck_Fails_WhenTemplateModeSaysSddFile(self) -> None:
         real = iter_template_files("base")
         broken = dict(real)
-        broken[MODE] = real[MODE].replace("-plan.md", "-sdd.md")
+        broken[MODE] = real[MODE].replace("`plan.md`", "`2026-01-01-x-sdd.md`")
         with mock.patch.object(test_orchestrate, "iter_template_files", return_value=broken):
             result = _run(test_orchestrate.OrchestrateContractTests("test_sdd_path_and_status_are_one_set"))
         self.assertEqual(len(result.failures), 1, result.errors)

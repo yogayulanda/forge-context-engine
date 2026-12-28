@@ -76,12 +76,12 @@ Minimum common artifact shape across tools:
 Optional saved artifact paths:
 
 ```text
-.forge/generated/plans/YYYY-MM-DD-<slug>-plan.md
-.forge/generated/ecp/YYYY-MM-DD-<slug>-ecp.md
-.forge/generated/reports/YYYY-MM-DD-<slug>-execution-report.md
-.forge/generated/reports/YYYY-MM-DD-<slug>-ai-readiness-report.md
-.forge/generated/reports/YYYY-MM-DD-<slug>-ai-readiness-roadmap.md
-.forge/generated/reviews/YYYY-MM-DD-<slug>-review.md
+.forge/generated/runs/YYYY-MM-DD-<slug>/plan.md
+.forge/generated/runs/YYYY-MM-DD-<slug>/ecp.md
+.forge/generated/runs/YYYY-MM-DD-<slug>/execution.md
+.forge/generated/runs/YYYY-MM-DD-ai-readiness/report.md
+.forge/generated/runs/YYYY-MM-DD-ai-readiness/roadmap.md
+.forge/generated/runs/YYYY-MM-DD-<slug>/review.md
 ```
 
 ---
@@ -140,7 +140,7 @@ Rules:
 
 `/forge-orchestrate <request>` runs the lifecycle with worker agents for one request. See `specs/orchestrate.md`.
 
-- Gate 1 is automatic only when the SDD lists no high-risk area. Otherwise the run stops with `awaiting_sdd_approval`; approve with `Approved. Continue forge-orchestrate from .forge/generated/plans/<file>.md`.
+- Gate 1 is automatic only when the SDD lists no high-risk area. Otherwise the run stops with `awaiting_sdd_approval`; approve with `Approved. Continue forge-orchestrate from .forge/generated/runs/<run>/plan.md`.
 - Gate 2 is automatic. The invocation is the approval for this request's ECP only.
 - The human reviews at the MR/PR. Forge never merges, tags, or deploys.
 

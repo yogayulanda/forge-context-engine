@@ -15,11 +15,11 @@ updated: 2026-12-26
 `learn` is not a core lifecycle mode. Use it to turn problems from earlier runs into at most 3 rules that the human approves. Nothing changes without that approval, and a rule never relaxes a gate, a limit, a security check, or the git guard.
 
 ## include
-- `.forge/generated/reports/run-log.md`, when it exists
+- `.forge/generated/run-log.md`, when it exists
 - `.forge/agents/team-lessons.md`, when it exists
 
 ## on_demand
-- Reports and reviews under `.forge/generated/` that are newer than the last `learn` row of the run log: search the findings with `grep` first, and open at most 20 files
+- Reports and reviews in `.forge/generated/runs/` folders that are newer than the last `learn` row of the run log: search the findings with `grep` first, and open at most 20 files
 - The specialty file that a candidate would repeat
 
 ## exclude
@@ -41,7 +41,7 @@ updated: 2026-12-26
 5. Show the numbers since the last `learn` row, next to the period before it when there is one: runs, fix rounds per run, repeated causes, and questions to the human. With fewer than 5 runs in a period, say that the numbers prove nothing yet.
 6. Ask for one reply: `ok`, or for example `ok 1 and 3`. Write only what that reply names.
 7. Team rule: write it to `.forge/agents/team-lessons.md` in the format below.
-8. Forge feedback: write `.forge/generated/reports/YYYY-MM-DD-forge-feedback.md` in the format below and show the text in chat. The human reads it and sends it; never send it yourself.
+8. Forge feedback: write `.forge/generated/forge-feedback.md` in the format below (it replaces the previous one) and show the text in chat. The human reads it and sends it; never send it yourself.
 9. Add one `learn` row to the run log.
 
 ## team rule format

@@ -49,7 +49,7 @@ Convert developer intent into a reviewable Quick Plan or SDD.
 - For an SDD, close the plan before `ready_for_implementation`: verify Current Evidence against the code and collect every decision needed in one Unknowns / Decisions Needed list, so the human can answer in one round.
 - In Implementation Split, group workstreams into the fewest reviewable batches. Merge work that shares files, validation, or outcome; split only when risk, boundary, or review need differs.
 - Answer in chat by `Chat reply format` in `.forge/adapter.md`. Save a plan artifact when the user asks or when the full content does not fit that format; `## outputs` lists the sections of the saved file.
-- When saving, use `.forge/generated/plans/YYYY-MM-DD-<slug>-plan.md` and avoid overwriting an existing artifact without explicit approval.
+- When saving, write `plan.md` in the run folder (`.forge/runtime/meta/conventions-artifacts.md`) and avoid overwriting an existing artifact without explicit approval.
 - Saved plans are working artifacts only; they are not approved by creation alone and are not durable context.
 
 ## outputs
@@ -100,7 +100,7 @@ SDD:
 
 ## boundaries
 - Plan mode is read-only.
-- No files are edited, staged, committed, pushed, or applied in this mode. The only file it may write is the saved plan under `.forge/generated/plans/`.
+- No files are edited, staged, committed, pushed, or applied in this mode. The only file it may write is the saved `plan.md` in its run folder.
 - Do not produce ECP task instructions.
 - Do not treat the plan as approved. Human approval is required before `implementation`.
 - Use only the final plan status vocabulary above.

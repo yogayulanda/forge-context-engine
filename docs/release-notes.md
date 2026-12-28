@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+Changed:
+
+- Saved artifacts: one folder per request, `.forge/generated/runs/<YYYY-MM-DD>-<slug>/`, with fixed names (`plan.md`, `ecp.md`, `execution.md`, `test.md`, `review.md`, `security.md`, `run.md`). The orchestrator sets the folder once and passes it to every worker as `run_dir`, so workers no longer invent near-duplicate names. A fix round overwrites its report. Security scans go to `.forge/generated/security-scan/<YYYY-MM-DD>/`, the run log to `.forge/generated/run-log.md`. Rules: `.forge/runtime/meta/conventions-artifacts.md`.
+- `forge update` moves files from the old `plans/`, `ecp/`, `reports/`, `reviews/` folders into the new layout. It never overwrites, and it lists every file it left in place.
+
+Added:
+
+- Tech debt log for `forge-orchestrate`: the executor and every reviewer end their report with a `Tech debt` section (`none` is allowed). At Publish the orchestrator merges new rows into `docs/tech-debt.md` without duplicates, marks fixed rows `resolved`, and commits the file with the change. Path: `artifacts.tech_debt_file`. On Copilot the git guard lets the orchestrator edit only that file outside `.forge/`. Existing installs with an edited `forge.config.yaml` can add the key by hand; the default applies without it.
+
 Added (proposed, `specs/orchestrate.md`):
 
 - `forge-orchestrate` skill and `orchestrate` mode: one request runs `plan -> implementation -> execute -> review` with worker agents and ends at a pushed feature branch and MR/PR. Never merges, tags, or deploys.

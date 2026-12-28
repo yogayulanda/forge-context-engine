@@ -68,7 +68,8 @@
 
 - Orchestration report with `Gate trace`, `Rounds`, `Validation`, `Review verdict`, `Stop reason`, and `Status`.
 - SDD with a `High-risk areas touched` section.
-- Saved artifacts under `.forge/generated/plans/`, `ecp/`, `reports/`, and `reviews/`.
+- Saved artifacts in one run folder, `.forge/generated/runs/<YYYY-MM-DD>-<slug>/`, with the fixed names from `conventions-artifacts.md`; the planner, executor, and tester save only in the `run_dir` they get.
+- At Publish, the `Tech debt` sections of the execution report and reviews are merged into `docs/tech-debt.md` (no duplicate rows, resolved IDs marked), and that file is in the commit.
 
 ## 5. Regression Signals
 

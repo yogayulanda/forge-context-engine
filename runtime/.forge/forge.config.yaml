@@ -53,6 +53,8 @@ team:
 
 artifacts:
   output_dir: .forge/generated
+  # Committed tech debt log that forge-orchestrate updates (.forge/runtime/meta/conventions-artifacts.md). Keep it outside .forge/.
+  tech_debt_file: docs/tech-debt.md
   patch_dir: .forge/context-patches
   temp_dir: .forge/temp
   cache_dir: .forge/cache

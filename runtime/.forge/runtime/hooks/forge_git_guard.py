@@ -47,6 +47,7 @@ COPILOT_PROBES = {
 EDIT_TOOLS = {"Edit", "Write"}  # Copilot CLI reports edit, create, and apply_patch under these names
 EDIT_ALLOWED_DIRS = (".forge/generated/", ".forge/temp/")
 LESSONS_FILE = ".forge/agents/team-lessons.md"  # only the orchestrator writes rules the human approved
+TECH_DEBT_DEFAULT = "docs/tech-debt.md"  # artifacts.tech_debt_file; the orchestrator merges worker findings into it
 AI_TRAILER = re.compile(r"co-authored-by:[^\n]*\b(?:copilot|claude|codex|cursor)\b", re.I)
 SHELL_EDIT = re.compile(r"\bsed\s[^|;&\n]*(?:-i|--in-place)|\bperl\s[^|;&\n]*-\w*i|\bgit\s+(?:apply|am)\b|\bpatch\s+-")
 COPILOT_SESSIONS_DIR = Path(__file__).resolve().parents[2] / "temp" / "git-guard"
@@ -224,12 +225,25 @@ def _edit_paths(tool_input: object) -> list[str]:
     return re.findall(r"^\*\*\* (?:(?:Add|Update|Delete) File|Move to): (.+)$", patch, re.M)
 
 
+def _tech_debt_file(root: Path) -> str:
+    try:
+        text = (root / ".forge/forge.config.yaml").read_text(encoding="utf-8")
+    except OSError:
+        return TECH_DEBT_DEFAULT
+    match = re.search(r"^\s+tech_debt_file:\s*[\"']?([^\"'#\s]+)", text, re.M)
+    path = match.group(1) if match else TECH_DEBT_DEFAULT
+    # Only a Markdown file inside the repository; anything else falls back to the default.
+    inside = (root / path).resolve().is_relative_to(root.resolve())
+    return path if path.endswith(".md") and inside and ".git" not in Path(path).parts else TECH_DEBT_DEFAULT
+
+
 def _edit_allowed(tool_input: object, cwd: str, role: str) -> bool:
     root = Path(__file__).resolve().parents[3]
     paths = _edit_paths(tool_input)
     allowed = [(root / folder).resolve() for folder in EDIT_ALLOWED_DIRS]
     if role == "orchestrator":
         allowed.append((root / LESSONS_FILE).resolve())
+        allowed.append((root / _tech_debt_file(root)).resolve())
     return bool(paths) and all(any((Path(cwd) / p).resolve().is_relative_to(a) for a in allowed) for p in paths)
 
 

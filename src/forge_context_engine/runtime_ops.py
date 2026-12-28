@@ -315,6 +315,8 @@ MESSAGES = {
         "confirm_non_interactive": "Confirmation required. Re-run with --yes in non-interactive mode.",
         "adoption_mode": "adoption",
         "manifest_mode": "manifest",
+        "generated_moved": "Moved {count} saved artifacts from the old plans/, ecp/, reports/, reviews/ folders into .forge/generated/runs/ (one folder per request)",
+        "generated_left": "Left {count} old artifacts in place because their name has no known type or the new path already exists: {paths}",
     },
     UI_LANGUAGE_ID: {
         "init_title": "Forge init",
@@ -392,6 +394,8 @@ MESSAGES = {
         "confirm_non_interactive": "Butuh konfirmasi. Jalankan ulang dengan `--yes` pada mode non-interaktif.",
         "adoption_mode": "adoption",
         "manifest_mode": "manifest",
+        "generated_moved": "Memindahkan {count} artefak lama dari folder plans/, ecp/, reports/, reviews/ ke .forge/generated/runs/ (satu folder per request)",
+        "generated_left": "{count} artefak lama dibiarkan karena jenisnya tidak dikenali atau path barunya sudah ada: {paths}",
     },
 }
 
@@ -1012,6 +1016,7 @@ def _update_from_manifest(
             _report_deprecated_runtime_paths(target_root=target_root, report=report)
     else:
         _report_deprecated_runtime_paths(target_root=target_root, report=report)
+    _migrate_generated_layout(target_root, report, dry_run, locale=ui_language)
     _ensure_local_only_dirs(target_root, report, dry_run)
 
     updated_manifest = _manifest_for_target(
@@ -1338,6 +1343,74 @@ def _missing_config_entries(existing: str, default: str) -> list[str]:
     return missing
 
 
+OLD_GENERATED_DIRS = ("plans", "ecp", "reports", "reviews")
+# Suffix of an old artifact name -> fixed file name in its run folder (conventions-artifacts.md).
+OLD_ARTIFACT_NAMES = {
+    "plan": "plan.md",
+    "sdd": "plan.md",
+    "ecp": "ecp.md",
+    "execution-report": "execution.md",
+    "test-report": "test.md",
+    "orchestration-report": "run.md",
+    "review": "review.md",
+    "security-review": "security.md",
+}
+OLD_ARTIFACT_RE = re.compile(
+    r"^(\d{4}-\d{2}-\d{2})-(.+?)-(" + "|".join(sorted(OLD_ARTIFACT_NAMES, key=len, reverse=True)) + r")\.md$"
+)
+OLD_SCAN_RE = re.compile(r"^(\d{4}-\d{2}-\d{2})-security-scan(?:-(.+))?\.md$")
+
+
+def _new_generated_path(folder: str, name: str) -> str | None:
+    """Map an old `.forge/generated/<folder>/<name>` artifact to the run-folder layout."""
+
+    if folder == "reports" and name == "run-log.md":
+        return "run-log.md"
+    scan = OLD_SCAN_RE.match(name)
+    if folder == "reviews" and scan:
+        return f"security-scan/{scan.group(1)}/{scan.group(2) or 'index'}.md"
+    match = OLD_ARTIFACT_RE.match(name)
+    if match:
+        return f"runs/{match.group(1)}-{match.group(2)}/{OLD_ARTIFACT_NAMES[match.group(3)]}"
+    return None
+
+
+def _migrate_generated_layout(target_root: Path, report: OperationReport, dry_run: bool, *, locale: str) -> None:
+    """Move artifacts saved in the old per-type folders into one folder per request.
+
+    Never overwrites: a file whose new path exists, or whose name has no known type, stays where it is.
+    """
+
+    generated = target_root / ".forge/generated"
+    moved = 0
+    left: list[str] = []
+    planned: set[str] = set()
+    for folder in OLD_GENERATED_DIRS:
+        old_dir = generated / folder
+        if not old_dir.is_dir():
+            continue
+        for path in sorted(old_dir.iterdir()):
+            if not path.is_file():
+                continue
+            new_rel = _new_generated_path(folder, path.name)
+            if new_rel is None or new_rel in planned or (generated / new_rel).exists():
+                left.append(f"{folder}/{path.name}")
+                continue
+            planned.add(new_rel)
+            moved += 1
+            if not dry_run:
+                destination = generated / new_rel
+                destination.parent.mkdir(parents=True, exist_ok=True)
+                path.rename(destination)
+        if not dry_run and old_dir.is_dir() and not any(old_dir.iterdir()):
+            old_dir.rmdir()
+    if moved:
+        report.add_note(_msg(locale, "generated_moved", count=str(moved)))
+    if left:
+        shown = ", ".join(left[:10]) + (f" (+{len(left) - 10})" if len(left) > 10 else "")
+        report.add_note(_msg(locale, "generated_left", count=str(len(left)), paths=shown))
+
+
 def _ensure_local_only_dirs(target_root: Path, report: OperationReport, dry_run: bool) -> None:
     for rel in (".forge/temp", ".forge/cache", ".forge/context-patches"):
         path = target_root / rel
@@ -1485,6 +1558,8 @@ def _render_forge_config(
         "  require_context_impact_check: true\n\n"
         "artifacts:\n"
         "  output_dir: .forge/generated\n"
+        "  # Committed tech debt log that forge-orchestrate updates (.forge/runtime/meta/conventions-artifacts.md). Keep it outside .forge/.\n"
+        "  tech_debt_file: docs/tech-debt.md\n"
         "  patch_dir: .forge/context-patches\n"
         "  temp_dir: .forge/temp\n"
         "  cache_dir: .forge/cache\n"

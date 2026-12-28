@@ -101,7 +101,7 @@ Each transition between plan output and implementation, and between ECP output a
 Artifact continuity rules:
 - Default behavior remains chat output first.
 - Save generated artifacts when requested, or when the full content does not fit the `Chat reply format` in `.forge/adapter.md`.
-- Saved artifacts live under `.forge/generated/plans/`, `.forge/generated/ecp/`, `.forge/generated/reports/`, and `.forge/generated/reviews/`.
+- Saved artifacts of one request live in one run folder, `.forge/generated/runs/<YYYY-MM-DD>-<slug>/`, with fixed file names (`specs/artifact-lifecycle.md`).
 - Before continuing from a saved artifact, read it, verify type-to-mode fit, verify approval or scope state, and check for stale or contradictory evidence when available.
 - Plan artifact -> implementation, ECP artifact -> execute, execution report artifact -> review, review report artifact -> follow-up planning or context patch proposal.
 - Generated artifacts remain working files only; they are not automatically promoted into `.forge/context`.
@@ -432,10 +432,10 @@ Allowed persisted location:
 ```
 
 Recommended persisted paths:
-- `.forge/generated/plans/<date>-<slug>.md`
-- `.forge/generated/ecp/<date>-<slug>.md`
-- `.forge/generated/reports/<date>-<slug>-execution.md`
-- `.forge/generated/reviews/<date>-<slug>-review.md`
+- `.forge/generated/runs/<date>-<slug>/plan.md`
+- `.forge/generated/runs/<date>-<slug>/ecp.md`
+- `.forge/generated/runs/<date>-<slug>/execution.md`
+- `.forge/generated/runs/<date>-<slug>/review.md`
 
 Mode-owned artifact types:
 

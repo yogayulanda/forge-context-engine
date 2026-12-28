@@ -136,7 +136,7 @@ Applies to every chat reply that ends a step, in every mode. The section lists i
 Rules:
 - Leave out empty sections, `Mode Boundary`, and status values such as `ready_for_implementation`. Say it in words: "The plan is ready".
 - Say "plan", "work instructions", and "approval", not `SDD`, `ECP`, or `Gate 1`. Use a Forge term only when the human used it first.
-- When the full content does not fit (an SDD, its ECP, a long review), save it at its path under `.forge/generated/` without asking and link it. That folder is local and gitignored.
+- When the full content does not fit (an SDD, its ECP, a long review), save it in its run folder under `.forge/generated/runs/` without asking and link it. That folder is local and gitignored.
 
 Questions:
 - Ask only when all three are true: the repository does not answer it, a different answer changes the code or the risk, and a wrong guess is expensive to undo or touches a high-risk area. Otherwise use your recommendation and list it under **Details** as an assumption.
@@ -168,7 +168,7 @@ Applies to every tool and mode that writes repository files, with or without `fo
 - `.forge/context` is the committed curated source of truth.
 - `.forge/context-patches` contains reviewable context update proposals.
 - `.forge/generated` contains generated working artifacts only.
-- Saved artifact directories are `.forge/generated/plans/`, `.forge/generated/ecp/`, `.forge/generated/reports/`, and `.forge/generated/reviews/`.
+- Saved artifacts of one request share one run folder, `.forge/generated/runs/<YYYY-MM-DD>-<slug>/`, with fixed file names (`plan.md`, `ecp.md`, `execution.md`, `test.md`, `review.md`, `run.md`). Names and the tech debt log: `.forge/runtime/meta/conventions-artifacts.md`.
 - Save artifacts only when requested or approved. Default behavior is chat output first.
 - Continue from a saved artifact only after reading it, verifying type-to-mode fit, and checking for stale or contradictory evidence.
 - `.forge/temp` and `.forge/cache` are local-only and must not be pushed.
@@ -179,7 +179,7 @@ Artifact boundary rules:
 - When tool-specific guidance is useful inside a universal artifact, isolate it under a clearly labeled `Target Tool Notes` section.
 - `Target Tool Notes` may contain concise tool-specific hints, but the approved scope, task sequence, safety constraints, and validation expectations remain universal.
 
-To continue from a saved artifact, name its path: `Use Forge execute mode from .forge/generated/ecp/2026-06-05-add-export-ecp.md`.
+To continue from a saved artifact, name its path: `Use Forge execute mode from .forge/generated/runs/2026-06-05-add-export/ecp.md`.
 
 Continuation guardrails:
 - Read the referenced artifact first.

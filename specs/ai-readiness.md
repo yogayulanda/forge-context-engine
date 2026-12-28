@@ -103,8 +103,8 @@ Rules:
 - `Status`
 
 When persistence is requested or approved, recommended artifact paths are:
-- `.forge/generated/reports/YYYY-MM-DD-<slug>-ai-readiness-report.md`
-- `.forge/generated/reports/YYYY-MM-DD-<slug>-ai-readiness-roadmap.md`
+- `.forge/generated/runs/YYYY-MM-DD-ai-readiness/report.md`
+- `.forge/generated/runs/YYYY-MM-DD-ai-readiness/roadmap.md`
 - `.forge/context-patches/YYYY-MM-DD-<slug>-ai-readiness-context-patch.md` when durable context updates are proposed
 
 ### 4.1 At a Glance (human-facing output format)

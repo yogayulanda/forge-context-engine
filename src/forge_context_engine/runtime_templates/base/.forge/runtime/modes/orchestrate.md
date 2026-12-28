@@ -16,11 +16,12 @@ updated: 2026-11-25
 - `.forge/forge.config.yaml` (`run.worker`, `run.worker_command`, `policy.*`)
 - `.forge/runtime/agents/forge-planner.md`, `forge-executor.md`, `forge-tester.md`, `forge-reviewer.md` (passed to workers by path, not inlined)
 - `As orchestrator` of `.forge/agents/tech-lead.md`, or of `.forge/runtime/agents/specialties/tech-lead.md` when that file does not exist
+- `.forge/runtime/meta/conventions-artifacts.md` (run folder names, tech debt log)
 
 ## on_demand
 - `.forge/runtime/meta/conventions-risk.md`
 - `.forge/runtime/meta/conventions-validation.md`
-- Saved plan, ECP, report, and review artifacts under `.forge/generated/`
+- The run folder `.forge/generated/runs/<YYYY-MM-DD>-<slug>/`
 
 ## exclude
 - Broad `.forge/context` loading in the orchestrator session; workers load their own scoped context.
@@ -42,10 +43,10 @@ Run one request through `plan -> implementation -> execute -> test -> review` by
 ## roles
 | Role | Prompt | Runs mode | May edit |
 |---|---|---|---|
-| Orchestrator | this file | sequencing, gates, git, MR/PR, report | `.forge/generated/`, and `.forge/agents/team-lessons.md` for approved lessons; never application code |
-| Planner | `.forge/runtime/agents/forge-planner.md` | `plan`, then `implementation` | `.forge/generated/plans/`, `ecp/` |
-| Executor | `.forge/runtime/agents/forge-executor.md` | `execute` | files inside ECP scope, `.forge/generated/reports/` |
-| Tester | `.forge/runtime/agents/forge-tester.md` | integration/e2e scenarios + full regression, fresh context | test paths only, `.forge/generated/reports/` |
+| Orchestrator | this file | sequencing, gates, git, MR/PR, report | `.forge/generated/`, the tech debt log (`artifacts.tech_debt_file`), and `.forge/agents/team-lessons.md` for approved lessons; never application code |
+| Planner | `.forge/runtime/agents/forge-planner.md` | `plan`, then `implementation` | `plan.md`, `ecp.md` in the run folder |
+| Executor | `.forge/runtime/agents/forge-executor.md` | `execute` | files inside ECP scope, `execution.md` in the run folder |
+| Tester | `.forge/runtime/agents/forge-tester.md` | integration/e2e scenarios + full regression, fresh context | test paths only, `test.md` in the run folder |
 | Reviewer | `.forge/runtime/agents/forge-reviewer.md` | `review` in a fresh context | nothing |
 
 ## specialties
@@ -70,7 +71,7 @@ Run one request through `plan -> implementation -> execute -> test -> review` by
 - `run.worker: subagent`: start each role as a separate subagent of the host tool. Claude Code uses `.claude/agents/forge-<role>.md`, whose `maxTurns` caps each worker; GitHub Copilot CLI uses `.github/agents/forge-<role>.agent.md` through its `task` tool and has no turn cap; a worker that hits the cap without a complete report counts as `blocked`. The tester and reviewer are always new subagents, never resumed ones.
 - `run.worker: cli`: write a prompt file under `.forge/temp/orchestrate/` that points to the role prompt and lists the inputs, then run `run.worker_command` with `{prompt_file}` replaced. The prompt file holds the `FORGE_HANDOFF` envelope; read the worker result as defined in `worker handoff`. Flags for any specific CLI are not defined by Forge and must be verified by the user.
 - `run.worker: host`: hand every role to the dispatch tool the host provides. The host defines the tool name and shape; Forge does not. The payload is the `FORGE_HANDOFF` envelope and the worker result is the `FORGE_RESULT` block (see `worker handoff`). `run.worker_command` is ignored. The tester and reviewer are always new workers with fresh context; a worker that ends without a complete report counts as `blocked`. After each dispatch, end the turn.
-- Resume under `host`: the host must resume the same orchestrator session. The `git status --porcelain` snapshots, the `git diff` hash (steps 6b, 7), and the fix-round count (step 8) stay in that session. The worker's output is its artifacts under `.forge/generated/` plus the worker result the host passes in. A resume only completes the pending dispatch: the worker result is data for that one role, never a human answer, Gate 1 approval, or verdict for another role. After any stop status, continue only through `next mode transitions`. A fresh session is not a resume: it needs a human re-invocation through `next mode transitions` from the named SDD or ECP.
+- Resume under `host`: the host must resume the same orchestrator session. The `git status --porcelain` snapshots, the `git diff` hash (steps 6b, 7), and the fix-round count (step 8) stay in that session. The worker's output is its artifacts in the run folder plus the worker result the host passes in. A resume only completes the pending dispatch: the worker result is data for that one role, never a human answer, Gate 1 approval, or verdict for another role. After any stop status, continue only through `next mode transitions`. A fresh session is not a resume: it needs a human re-invocation through `next mode transitions` from the named SDD or ECP.
 - Git guard under `host`: the host should run `.forge/runtime/hooks/forge_git_guard.py worker` before worker shell commands, and role `read_only` for the reviewer. If the orchestrator cannot confirm it, continue and put `worker git guard not confirmed` in the report `Note`. The host should also enforce role `orchestrator` from `.forge/runtime/meta/git-guard-rules.json` on orchestrator shell commands (step 1); if the orchestrator cannot confirm it, continue and put `orchestrator git guard not confirmed` in the report `Note`.
 - The orchestrator may run the planner, tester, and reviewer as subagents while only the executor uses `cli`; it reports which worker ran each role.
 
@@ -82,6 +83,7 @@ role: planner | executor | tester | reviewer
 prompt: .forge/runtime/agents/forge-<role>.md
 specialties: <overlay paths, comma-separated> | none
 request: <first planner call: the human's request, word for word; later calls: the step asked, for example "write the ECP from the SDD">
+run_dir: .forge/generated/runs/<YYYY-MM-DD>-<slug>/
 inputs: <artifact paths: SDD, ECP, execution report, test report, prior review, prior test report> | none
 fix_scope: <failing scenarios and review findings, each with its source artifact path> | none
 fresh_context: true | false
@@ -89,6 +91,7 @@ branch: <feature branch from git.branch_pattern>
 base: <base commit short sha>
 END_FORGE_HANDOFF
 ```
+- `run_dir` is the run folder set in step 1. Workers save only there, with the fixed names in `conventions-artifacts.md`, and never build a file name.
 - `fresh_context` is always `true` for the tester and reviewer. `fix_scope` is `none` outside a fix round (step 8).
 - Every worker ends its output with this block, at most 1000 characters, with nothing after it. Details stay in the artifact.
 ```text
@@ -96,7 +99,7 @@ FORGE_RESULT
 role: planner | executor | tester | reviewer
 status: done | blocked | blocked_by_decision | blocked_by_environment
 verdict: accept | request_changes | needs_more_validation | pass | fail | n/a
-artifact: <path under .forge/generated/> | none
+artifact: <path in run_dir> | none
 changed_files: <count>
 note: <one line>
 END_FORGE_RESULT
@@ -117,25 +120,25 @@ Optional. Use a tool only when the host provides it; each tool works on its own.
 - Timeout: if the question tool returns without an answer, report `waiting_for_human` with the open question, list the answers received so far in the report `Note`, stop with `awaiting_clarification` (step 2) or `awaiting_sdd_approval` (step 3), and end the turn. Resume through `next mode transitions`.
 
 ## behavior
-1. Preflight: when the host is Claude Code, confirm `.claude/settings.json` registers `.forge/runtime/hooks/forge_git_guard.py orchestrator` as a `PreToolUse` Bash hook; if it does not, continue but put `git guard hook missing` in the report `Note`. Otherwise, the host should enforce role `orchestrator` from `.forge/runtime/meta/git-guard-rules.json` on orchestrator shell commands; if the orchestrator cannot confirm it, continue and put `orchestrator git guard not confirmed` in the report `Note`. On GitHub Copilot CLI, do the guard check in `git guard` first. Confirm the working tree is clean (or step 1a applies), the current branch is not the default/protected branch, and create a feature branch from `git.branch_pattern` (default `<type>/<ticket>-<slug>`; slug and branch rules in `.forge/runtime/meta/conventions-git.md`) when not already on one.
-1a. Resume in place: when the invocation names an ECP and the working tree is dirty, continue the lost run only when all of these hold: the orchestration report whose file name has the ECP file's date and slug exists; the current branch is its `Run` branch; its `[ecp] Gate 2` step is `✓` and no step is `✗`; every path in `git status --porcelain` is in the ECP `Files likely to change`, a report `Artifacts` table path under `.forge/generated/` whose file name starts with the ECP's `<YYYY-MM-DD>-<slug>`, or matches the test paths in the `testing` overlay while a `[test]` step is `✓` or `✱`. Those test paths count as the tester's added test files at step 9. Every path in the report `Artifacts` table, not only those in `git status --porcelain`, must be under `.forge/generated/` with a file name starting with the ECP's `<YYYY-MM-DD>-<slug>`, because gitignored files never appear in porcelain but step 9 force-adds every `Artifacts` path. Re-run execute only when the execution report is missing (per the report `Artifacts` table), or when the last `[execute]` step is `✱`, with the ECP, plus the last review findings if any, as the fix scope (the same round, not a new one); otherwise continue at step 6a, then run a new tester and a new reviewer in fresh context; never resume at Publish. Fix rounds used = the larger of (`Review rounds` rows minus 1) and (`[execute]` lines marked `✓` or `✱`, minus 1); the counter never resets and the limit stays 2. Add `✓ [clarify] Resume in place (from <step>; fix rounds used: <n>)` to the same report; create no new file. If any condition fails, stop for a dirty tree.
+1. Preflight: when the host is Claude Code, confirm `.claude/settings.json` registers `.forge/runtime/hooks/forge_git_guard.py orchestrator` as a `PreToolUse` Bash hook; if it does not, continue but put `git guard hook missing` in the report `Note`. Otherwise, the host should enforce role `orchestrator` from `.forge/runtime/meta/git-guard-rules.json` on orchestrator shell commands; if the orchestrator cannot confirm it, continue and put `orchestrator git guard not confirmed` in the report `Note`. On GitHub Copilot CLI, do the guard check in `git guard` first. Confirm the working tree is clean (or step 1a applies), the current branch is not the default/protected branch, and create a feature branch from `git.branch_pattern` (default `<type>/<ticket>-<slug>`; slug and branch rules in `.forge/runtime/meta/conventions-git.md`) when not already on one. Then set the run folder once, by `Run folder` in `.forge/runtime/meta/conventions-artifacts.md`, with the same slug as the branch, and start `run.md` in it. Every later file of this run goes into that folder.
+1a. Resume in place: when the invocation names an ECP and the working tree is dirty, continue the lost run only when all of these hold: `run.md` exists in the ECP's run folder; the current branch is its `Run` branch; its `[ecp] Gate 2` step is `✓` and no step is `✗`; every path in `git status --porcelain` is in the ECP `Files likely to change`, a report `Artifacts` table path inside that run folder, or matches the test paths in the `testing` overlay while a `[test]` step is `✓` or `✱`. Those test paths count as the tester's added test files at step 9. Every path in the report `Artifacts` table, not only those in `git status --porcelain`, must be inside that run folder, because gitignored files never appear in porcelain but step 9 force-adds every `Artifacts` path. Re-run execute only when the execution report is missing (per the report `Artifacts` table), or when the last `[execute]` step is `✱`, with the ECP, plus the last review findings if any, as the fix scope (the same round, not a new one); otherwise continue at step 6a, then run a new tester and a new reviewer in fresh context; never resume at Publish. Fix rounds used = the larger of (`Review rounds` rows minus 1) and (`[execute]` lines marked `✓` or `✱`, minus 1); the counter never resets and the limit stays 2. Add `✓ [clarify] Resume in place (from <step>; fix rounds used: <n>)` to the same report; create no new file. If any condition fails, stop for a dirty tree.
 1b. Uncommitted changes at the start of a new run (not a review of them, see `uncommitted changes review`), when the invocation names no ECP: change nothing yet. List the files (at most 10, then a count), recommend one action, and ask for one reply. `ok` approves only that action and lifts the dirty-tree stop: do it, confirm the tree is clean, and continue with step 2.
    - Only Forge files, for example after `forge update` (`.forge/`, `.github/` Forge files, `AGENTS.md`, `CLAUDE.md`): recommend one separate commit of exactly those files on the feature branch, `chore: update Forge files`. Never stash them: that removes the guard.
    - The request builds on these changes: recommend one separate commit of exactly those files on the feature branch.
    - Anything else: recommend `git stash push --include-untracked -m "forge: before <slug>" -- <files>`, leaving Forge files out. Say in the final reply that `git stash pop` brings the changes back.
    - A file that may hold a secret is never committed: name it and let the human decide.
-2. Clarify, then plan: pass the human's request to the planner word for word, with every link and file they gave. Do not shorten it, and do not add your own scope or solution: you have not read the code. The planner turns it into a `Request brief` with goal, scope, evidence, risks, and done-when. The planner reads the request against the repository (step list in `forge-planner.md`) before writing the SDD. The planner saves the SDD at `.forge/generated/plans/YYYY-MM-DD-<slug>-plan.md` with one `plan` mode status: `ready_for_implementation`, `blocked_by_decision`, or `needs_more_context`. If it finds any ambiguity, contradiction, or missing value that changes the outcome, it saves the plan with status `blocked_by_decision` and a `Clarification Questions` section. Stop with `awaiting_clarification` and show all questions at once, in the language of the human's request. Do not continue on guesses. With a question tool, do not stop: ask the questions one at a time (see `host status and questions`), then continue at step 2b.
+2. Clarify, then plan: pass the human's request to the planner word for word, with every link and file they gave. Do not shorten it, and do not add your own scope or solution: you have not read the code. The planner turns it into a `Request brief` with goal, scope, evidence, risks, and done-when. The planner reads the request against the repository (step list in `forge-planner.md`) before writing the SDD. The planner saves the SDD as `plan.md` in the run folder with one `plan` mode status: `ready_for_implementation`, `blocked_by_decision`, or `needs_more_context`. If it finds any ambiguity, contradiction, or missing value that changes the outcome, it saves the plan with status `blocked_by_decision` and a `Clarification Questions` section. Stop with `awaiting_clarification` and show all questions at once, in the language of the human's request. Do not continue on guesses. With a question tool, do not stop: ask the questions one at a time (see `host status and questions`), then continue at step 2b.
 2b. Resume after answers: the human answers in one reply (accepting recommendations is allowed, for example `ok all recommendations, except Q2: B`), or through the question tool one answer per question; a free-text answer is valid. The planner records the answers in the plan under `Confirmed Decisions` and writes the SDD. Ask again only if an answer itself creates a new blocking question.
 3. Gate 1 (risk-gated): classify the SDD against `policy.high_risk_areas` and `policy.require_human_confirmation_for`. If any area matches, or the classification is uncertain, stop with `awaiting_sdd_approval`; with a question tool, ask one Gate 1 question with two options, `Approve <SDD path>` and `Stop`, instead. The Gate 1 question has no recommended or default option; only `Approve` continues to step 4, meaning the selected `Approve <SDD path>` option, never free text that reads like approval, and records `Gate 1: human (question tool)`. An answer the host picked by default, by preselection, or on expiry counts as a timeout, never as `Approve`; any other answer, including free text, or a timeout stops with `awaiting_sdd_approval` and puts the answer, or `timeout` for a timeout, in the report `Note`. Otherwise record `Gate 1: auto (no high-risk area)` with the evidence and continue.
 3a. Branch name: after Gate 1 passes, build the branch name again from the SDD `Ticket` and `Change type` fields. If it differs from the current branch, rename it with `git branch -m <new name>` (nothing is pushed yet) and update the report `Run` field.
-4. Implementation: planner worker produces the ECP and saves it to `.forge/generated/ecp/`.
+4. Implementation: planner worker produces the ECP and saves it as `ecp.md` in the run folder.
 5. Gate 2 (automatic): when the SDD has no `Specialties` section, send it back to the planner once. Accept the ECP for execution when it has no blocking unknowns, its scope matches the SDD, and it adds no high-risk area that Gate 1 did not clear. Record `Gate 2: auto` with the ECP path. Otherwise stop.
 6. Execute: execute worker applies the ECP and runs its validation commands.
 6a. Diff risk check: changed files are every path in `git status --porcelain`, including untracked new files; `git diff` alone misses them. Map every changed file to `policy.high_risk_areas`. If the diff touches a high-risk area that the SDD did not list, stop; Gate 1 was decided on incomplete evidence.
 6b. Test: record `git status --porcelain`, then run the tester worker in a fresh context with the SDD, ECP, and diff. Afterwards, every file the tester added or changed must match the test paths in the `testing` overlay; otherwise stop. Tester verdict `fail` goes into the fix loop like review findings; `blocked_by_environment` for e2e is reported and continues only when unit, integration, and full-suite runs are green.
-7. Review: record `git status --porcelain` and `git diff` hash, then run the reviewer worker in a fresh context with the test report as an extra input, plus a security reviewer when the SDD lists a high-risk area or the request fixes security findings. Save each returned review text yourself to `.forge/generated/reviews/` before the next step; reviewers write no file. If the working tree changed during review, stop: reviewers must not modify files.
+7. Review: record `git status --porcelain` and `git diff` hash, then run the reviewer worker in a fresh context with the test report as an extra input, plus a security reviewer when the SDD lists a high-risk area or the request fixes security findings. Save each returned review text yourself, unchanged, as `review.md` (and `security.md` for the security reviewer) in the run folder before the next step; reviewers write no file. If the working tree changed during review, stop: reviewers must not modify files.
 8. Fix loop: on tester `fail` or review `request_changes`, pass only the failing scenarios, the review findings, and the ECP to the execute worker as the fix scope, then run a new tester and a new reviewer. Tester failures and review findings share the same counter: maximum 2 fix rounds. If the verdict is still not `accept` after round 2, stop with `review_unresolved`.
-9. Publish: before committing, check the diff, artifacts, commit message, and MR/PR body against `Output redaction` in `.forge/adapter.md`; an unmasked secret or production identifier is a stop. On `accept` with green validation: stage the code changes by explicit path (`git add -- <path>...`). Stage this run's artifacts with `git add -f -- <path>...`, using only the paths in the report `Artifacts` table (plan, ECP, execution, test, and orchestration reports, reviews); `.forge/generated/` is gitignored, so a plain `git add` skips them. When `git check-ignore -q .forge/adapter.md` exits 0, the team keeps Forge out of this repository: stage no artifact, expect none in the staged set, leave out the `Forge-Plan:` line, and name no `.forge/` path in the MR/PR. Never `git add -f` a directory or a glob, and never stage `.forge/temp/` or `.forge/cache/`. Preflight: `git diff --cached --name-only` must equal the changed files inside ECP scope, the tester's added test files (step 6b), and the `Artifacts` table paths; any extra or missing path is a stop. Then make one commit on the feature branch, push that branch only, and open an MR/PR when the host tool can. Write the commit message, MR/PR title, and MR/PR body by `.forge/runtime/meta/conventions-git.md`; the body links the SDD, ECP, execution report, test report, review, and the gate trace, and states any e2e run that was `blocked_by_environment`.
+9. Publish: before committing, check the diff, artifacts, commit message, and MR/PR body against `Output redaction` in `.forge/adapter.md`; an unmasked secret or production identifier is a stop. On `accept` with green validation, first update the tech debt log: merge the `Tech debt` sections of `execution.md`, `review.md`, and `security.md` by `Tech debt log` in `conventions-artifacts.md`, and add it to the `Artifacts` table only when it changed. Then stage the code changes and the tech debt log by explicit path (`git add -- <path>...`). Stage this run's artifacts with `git add -f -- <path>...`, using only the paths in the report `Artifacts` table (plan, ECP, execution, test, and orchestration reports, reviews); `.forge/generated/` is gitignored, so a plain `git add` skips them. When `git check-ignore -q .forge/adapter.md` exits 0, the team keeps Forge out of this repository: stage no artifact, expect none in the staged set, leave out the `Forge-Plan:` line, and name no `.forge/` path in the MR/PR. Never `git add -f` a directory or a glob, and never stage `.forge/temp/` or `.forge/cache/`. Preflight: `git diff --cached --name-only` must equal the changed files inside ECP scope, the tester's added test files (step 6b), the tech debt log when it changed, and the `Artifacts` table paths under `.forge/generated/`; any extra or missing path is a stop. Then make one commit on the feature branch, push that branch only, and open an MR/PR when the host tool can. Write the commit message, MR/PR title, and MR/PR body by `.forge/runtime/meta/conventions-git.md`; the body links the SDD, ECP, execution report, test report, review, and the gate trace, and states any e2e run that was `blocked_by_environment`.
 10. Report: return the orchestration report.
 
 ## uncommitted changes review
@@ -143,20 +146,20 @@ Use this path instead of steps 1 to 10 when the human asks to review uncommitted
 
 No planner runs here, so pick the specialties yourself before the first worker, also when you enter at step 3: run `grep -sH '^applies_when:' .forge/agents/*.md .forge/runtime/agents/specialties/*.md`, match them to the changed files, pass the matching paths to every worker, for example `backend` and `backend-go` for Go code, and name them in your reply.
 
-1. Review: run the reviewer on `git diff HEAD` plus every untracked file from `git status --porcelain`, and the security reviewer when its `risk check` matches. The reviewer returns text and writes no file: save that text yourself, unchanged, to `.forge/generated/reviews/YYYY-MM-DD-<slug>-review.md` before you reply, and link it. Each finding names the exact files to change and the fix.
+1. Review: run the reviewer on `git diff HEAD` plus every untracked file from `git status --porcelain`, and the security reviewer when its `risk check` matches. The reviewer returns text and writes no file: save that text yourself, unchanged, as `review.md` in a new run folder (`conventions-artifacts.md`) before you reply, and link it. Later steps of this path write into the same folder. Each finding names the exact files to change and the fix.
 2. Reply with the findings, what you recommend to fix, and one reply such as `fix` or `fix 1 and 3`. That reply is Gate 1 for exactly the named findings, also in a high-risk area, because the human saw the files and the fix. Findings from an earlier review in this session count when they name files and fixes; do not review again first. A fix that needs a new contract change, migration, dependency, or secret, or has more than one reasonable design, needs the normal run with a plan: say so.
 3. Baseline: keep the output of `git stash create` as `<base>` (it writes a snapshot and changes no file; use `HEAD` when it prints nothing), and the hash of each untracked file from `git hash-object -- <file>`.
 4. Fix: run the executor with the saved review as its scope in place of the ECP: the approved findings, their files, and tests for them. `git diff <base>` and the hashes then show only the fix. A changed file outside that scope is a stop.
 5. Check: run a new tester and a new reviewer on the fix, with the review as the acceptance criteria, plus a security reviewer when the fix touches a high-risk area or a finding is a security finding. The file checks of steps 6b and 7 apply. Use the limit of 2 fix rounds.
-6. End with status `done_uncommitted`. Leave everything uncommitted and never undo the human's own changes. Say which files the fix changed, what was tested, and that the human can commit now.
+6. Merge the `Tech debt` sections of the last execution report and review into the tech debt log by `conventions-artifacts.md`. End with status `done_uncommitted`. Leave everything uncommitted, the log too, and never undo the human's own changes. Say which files the fix changed, what was tested, and that the human can commit now.
 
 ## full security scan
 Use this path when the human asks for a security scan of the whole repository or several folders. The scan is read-only, so the dirty-tree and protected-branch stops do not apply and no branch is made. The human starts it once; do not ask again between parts.
 
 1. Preflight: ask the preflight of `.forge/runtime/modes/security-scan.md` once, in one message. With the answer, show the parts and how many worker runs they take, and start.
 2. Split: list the source folders with `git ls-files`, without vendored, generated, and build output. Make parts of one module each, at most about 40 source files; join small folders and split big ones. Order: login, permissions, and money first, then other entry points, then the rest. Add one last part, `repository-wide`: installed scan tools, dependencies, configuration, and CI files.
-3. Write the index `.forge/generated/reviews/YYYY-MM-DD-security-scan.md`: one row per part with folder, file count, status `todo`, `done`, or `failed`, and its report. Every source folder is in exactly one part or in the `Not scanned` list with a reason. Update it after every part. `continue the security scan` in a new session starts at the first part that is not `done`.
-4. Scan: run a new reviewer per part with its folder, `security-scan.md`, and the `security` specialty, at most 3 at the same time when the host can, otherwise one by one. Save each returned text to `.forge/generated/reviews/YYYY-MM-DD-security-scan-<part>.md`. Retry a failed part once, then mark it `failed` and go on.
+3. Write the index `.forge/generated/security-scan/<YYYY-MM-DD>/index.md`: one row per part with folder, file count, status `todo`, `done`, or `failed`, and its report. Every source folder is in exactly one part or in the `Not scanned` list with a reason. Update it after every part. `continue the security scan` in a new session opens the newest scan folder and starts at its first part that is not `done`; it never starts a new folder.
+4. Scan: run a new reviewer per part with its folder, `security-scan.md`, and the `security` specialty, at most 3 at the same time when the host can, otherwise one by one. Save each returned text to `<part>.md` in the same scan folder. Retry a failed part once, then mark it `failed` and go on.
 5. Confirm: run one new reviewer on all part reports. It opens the code of every CRITICAL and MAJOR finding, drops what a middleware or caller in another part already prevents, joins duplicates, and numbers the rest. Save the result in the index.
 6. Reply: findings per severity, every CRITICAL and MAJOR finding with file and line, parts that failed or were not scanned, your recommended first batch, and one reply such as `fix 1 and 3`. Status `done_uncommitted`. Never call the repository secure.
 7. Fix: `fix 1 and 3` starts one normal run with exactly those findings as the request and ends at one MR/PR. That reply is Gate 1 when the SDD stays inside the named findings and needs no contract change, migration, dependency, secret, or design choice; otherwise ask at Gate 1. Recommend at most 5 related findings per batch. After the MR/PR, name the next batch, but start it only on a new reply. With uncommitted changes in the tree, continue at step 3 of `uncommitted changes review` instead.
@@ -164,10 +167,10 @@ Use this path when the human asks for a security scan of the whole repository or
 Scan reports describe how to attack the system: never stage them, and in the commit and MR/PR describe the fix, not the attack.
 
 ## run log
-After every run, also after `uncommitted changes review`, `full security scan`, and a stop, add one row to `.forge/generated/reports/run-log.md`. Create the file with its header when it is missing. It is local, and it is never staged.
+After every run, also after `uncommitted changes review`, `full security scan`, and a stop, add one row to `.forge/generated/run-log.md`. Create the file with its header when it is missing. It is local, and it is never staged.
 
 ```markdown
-| Date | Path | Slug | Status | Fix rounds | Questions | Problem, in one line |
+| Date | Path | Run folder | Status | Fix rounds | Questions | Problem, in one line |
 |---|---|---|---|---|---|---|
 ```
 - `Path`: `normal`, `uncommitted`, `scan`, or `learn`. `Questions`: how many you asked the human, approvals not counted.
@@ -195,9 +198,10 @@ Stop immediately and report. Do not commit or push: leave changes uncommitted on
 A stop is never a reason to do the work without workers. The orchestrator does not edit application code after a stop, also when the human says `continue`: do the step that is waiting, or name the one thing that blocks it.
 
 ## outputs
-- Orchestration Report at `.forge/generated/reports/YYYY-MM-DD-<slug>-orchestration-report.md`, in the report format below. Update it after every step so the human can open it mid-run.
+- Orchestration Report as `run.md` in the run folder, in the report format below. Update it after every step so the human can open it mid-run.
 - Chat reply at the end and at every stop, by `Chat reply format` in `.forge/adapter.md`: the result with the MR/PR link or the stop reason in plain words, what was tested, your recommendation, and the exact reply that continues the run. Link the report; do not print it.
-- Saved artifacts under `.forge/generated/plans/`, `ecp/`, `reports/`, and `reviews/`. Orchestrate saves by default because workers continue from them.
+- Saved artifacts in the run folder, with the names in `conventions-artifacts.md`. Orchestrate saves by default because workers continue from them.
+- New and resolved rows in the tech debt log, committed with the change.
 
 ## report format
 ```markdown
@@ -211,20 +215,21 @@ A stop is never a reason to do the work without workers. The orchestrator does n
 | Target tool | orchestrator=<tool>; planner=<worker>; executor=<worker>; tester=<worker>; reviewer=<worker> |
 | Specialties | orchestrator=tech-lead; executor=<names>; tester=testing,<names>; reviewer=<names> |
 | Status | <status value> |
-| Run | <slug> on branch `<feature branch>` |
+| Run | `.forge/generated/runs/<YYYY-MM-DD>-<slug>/` on branch `<feature branch>` |
 | Goal | <one sentence, from the request> |
 | Note | <stop reason, human action needed, or `none`> |
 
 ## Steps
 ✓ [clarify] Preflight (clean tree, feature branch)
 ✓ [clarify] Clarify: 0 questions | ✱ [clarify] Clarify: awaiting answers (<n> questions)
-✓ [sdd] SDD -> .forge/generated/plans/<YYYY-MM-DD>-<slug>-plan.md
+✓ [sdd] SDD -> plan.md
 ✓ [sdd] Gate 1: auto (no high-risk area) | ✱ [sdd] Gate 1: awaiting human (<areas>)
 ○ [ecp] ECP
 ○ [ecp] Gate 2
 ○ [execute] Execute
 ○ [test] Test (scenarios: <n>, full suite)
 ○ [review] Review round 1
+○ [publish] Tech debt log (+<n> new, <n> resolved)
 ○ [publish] Publish (push + MR/PR)
 
 ## Artifacts

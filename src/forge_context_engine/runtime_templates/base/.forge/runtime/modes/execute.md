@@ -19,7 +19,7 @@ updated: 2026-10-15
 
 ## on_demand
 - `.forge/context/14-decisions-assumptions-and-constraints.md`, `.forge/context/99-open-questions.md`
-- `.forge/generated/<relevant>`
+- The run folder of the approved ECP
 
 ## exclude
 - `.forge/context` files unrelated to the task
@@ -51,7 +51,8 @@ Apply an approved ECP into code within explicit boundaries.
 - Run final validation after all approved tasks complete.
 - Preserve validation honesty: changed code without reliable validation is `not_validated`.
 - Answer in chat by `Chat reply format` in `.forge/adapter.md`. Save an execution report when the user asks or when the full content does not fit that format; `## outputs` lists the sections of the saved file.
-- When saving, use `.forge/generated/reports/YYYY-MM-DD-<slug>-execution-report.md` and avoid overwriting an existing artifact without explicit approval.
+- When saving, write `execution.md` in the ECP's run folder (`.forge/runtime/meta/conventions-artifacts.md`) and avoid overwriting an existing artifact without explicit approval.
+- End the report with a `Tech debt` section (`conventions-artifacts.md`). Outside `forge-orchestrate`, update the tech debt log only when the human asks.
 
 ## outputs
 - Execution Report.
@@ -65,6 +66,7 @@ Apply an approved ECP into code within explicit boundaries.
 - Per-batch results, when running several batch ECPs.
 - Blocked items.
 - Risks.
+- Tech debt.
 - Next mode: `review`.
 
 ## status values

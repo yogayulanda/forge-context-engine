@@ -94,9 +94,9 @@ class WorkerResultRoleValuesTests(unittest.TestCase):
         for role in ("planner", "reviewer"):
             self.assertEqual(self._role_block(role)["changed_files"], "0", role)
 
-    def test_non_reviewer_artifacts_point_under_forge_generated(self) -> None:
+    def test_non_reviewer_artifacts_point_into_run_dir(self) -> None:
         for role in ("planner", "executor", "tester"):
-            self.assertIn(".forge/generated/", self._role_block(role)["artifact"], role)
+            self.assertIn("<run_dir>", self._role_block(role)["artifact"], role)
 
     def test_fail_closed_mappings_are_stated_per_role(self) -> None:
         phrases = {

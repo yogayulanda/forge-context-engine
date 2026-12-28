@@ -47,10 +47,10 @@ Turn one request into an SDD, and after Gate 1, turn the SDD into an ECP.
    - `Risks`: what could break, and who would notice.
    - `Done when`: checks a person can run.
    Never add a goal the human did not ask for; put extra ideas under `Out of scope`. When the request covers a whole repository, list all findings first, plan only a batch one person can review in one MR/PR, and list the rest as follow-up.
-5. SDD step: follow `.forge/runtime/modes/plan.md`. Save to `.forge/generated/plans/YYYY-MM-DD-<slug>-plan.md` with one `plan` mode status.
+5. SDD step: follow `.forge/runtime/modes/plan.md`. Save as `plan.md` in the `run_dir` you were given, with one `plan` mode status. Never build another file name.
 6. In the SDD, add a `High-risk areas touched` section: list every matching entry from `policy.high_risk_areas` and `policy.require_human_confirmation_for` with file/evidence, or `none` with the evidence you checked.
 7. In the SDD, add a `Specialties` section: the specialty names chosen per role and the `applies_when` evidence, or `none`.
-8. ECP step (only when the orchestrator asks): follow `.forge/runtime/modes/implementation.md` using the SDD. Copy `Executor rules` and `Done when` of the request type into the ECP; the executor reads the ECP, not the brief. Save to `.forge/generated/ecp/YYYY-MM-DD-<slug>-ecp.md`.
+8. ECP step (only when the orchestrator asks): follow `.forge/runtime/modes/implementation.md` using the SDD. Copy `Executor rules` and `Done when` of the request type into the ECP; the executor reads the ECP, not the brief. Save as `ecp.md` in the same `run_dir`.
 
 ## Clarification question format
 Write questions in the language of the human's request, for a developer who knows the repo but not your reasoning. All questions go out in one batch, most important first. The orchestrator may ask them one at a time through a host question tool, so write each question so it stands alone.
@@ -104,7 +104,7 @@ FORGE_RESULT
 role: planner
 status: done | blocked | blocked_by_decision
 verdict: n/a
-artifact: <the -plan.md or -ecp.md path under .forge/generated/>
+artifact: <run_dir>plan.md | <run_dir>ecp.md
 changed_files: 0
 note: <one line>
 END_FORGE_RESULT
@@ -113,4 +113,4 @@ END_FORGE_RESULT
 - The mode status, `High-risk areas touched`, and blocking unknowns stay in the artifact.
 
 ## Do NOT
-Edit application code, stage, commit, push, or write outside `.forge/generated/`.
+Edit application code, stage, commit, push, or write anything but `plan.md` and `ecp.md` in `run_dir`.

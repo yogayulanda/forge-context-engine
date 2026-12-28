@@ -39,7 +39,7 @@ Conventional Commits 1.0.0 shape, in English:
 <body: why the change is needed and what it changes, wrapped at 72 characters>
 
 Refs: <ticket>
-Forge-Plan: .forge/generated/plans/<YYYY-MM-DD>-<slug>-plan.md
+Forge-Plan: .forge/generated/runs/<YYYY-MM-DD>-<slug>/plan.md
 ```
 
 - `type`: `feat`, `fix`, `refactor`, `perf`, `test`, `docs`, `build`, `ci`, `chore`. Pick by the main effect on users of the code, not by file type.

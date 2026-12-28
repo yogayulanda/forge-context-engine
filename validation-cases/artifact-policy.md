@@ -23,10 +23,7 @@ Final artifact and context paths:
 
 Generated artifacts may include Quick Plans, ECPs, execution reports, review results, and context verification results when they help reviewers understand or validate the change.
 Saved continuity artifacts for v0.10 focus on:
-- plans under `.forge/generated/plans/`
-- ECPs under `.forge/generated/ecp/`
-- execution reports under `.forge/generated/reports/`
-- review reports under `.forge/generated/reviews/`
+- plans, ECPs, execution reports, and review reports as `plan.md`, `ecp.md`, `execution.md`, and `review.md` in one run folder, `.forge/generated/runs/YYYY-MM-DD-<slug>/`
 
 Curated context expectations:
 - `.forge/context` contains durable, repo-specific, evidence-backed, compact knowledge that remains useful beyond one task.
