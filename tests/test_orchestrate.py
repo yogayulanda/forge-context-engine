@@ -842,6 +842,25 @@ class CopilotOrchestrateTests(unittest.TestCase):
         lessons = {"path": ".forge/agents/team-lessons.md", "file_text": "x"}
         self.assertIsNone(self._guard(target, "", tool="Write", tool_input=lessons, **orchestrator))
         self.assertIsNotNone(self._guard(target, "", tool="Write", tool_input={"path": ".forge/agents/backend.md"}, **orchestrator))
+        for command in (
+            "cat > a.go <<'EOF'\npackage a\nEOF",
+            "echo x >> a.go",
+            "printf x | tee a.go",
+            "cp /tmp/x.go a.go",
+            "rm a.go",
+            "python3 -c \"open('a.go','w').write('x')\"",
+            "gofmt -w .",
+        ):
+            for who in (orchestrator, planner):
+                self.assertIn("only forge-executor", self._guard(target, command, **who) or "", command)
+        for command in (
+            "go test ./... > .forge/generated/runs/x/test.log 2>&1",
+            "git commit -F - <<'EOF'\nfeat: x > y\nEOF",
+            "cat > .forge/generated/runs/2026-01-01-x/review.md <<'EOF'\n> quote\nEOF",
+            "go test ./... | tee /tmp/out.txt",
+            "grep -rn 'a > b' .",
+        ):
+            self.assertIsNone(self._guard(target, command, **orchestrator), command)
         debt = {"path": "docs/tech-debt.md", "file_text": "x"}
         self.assertIsNone(self._guard(target, "", tool="Write", tool_input=debt, **orchestrator))
         self.assertIsNotNone(self._guard(target, "", tool="Write", tool_input=debt, **planner))
@@ -858,7 +877,13 @@ class CopilotOrchestrateTests(unittest.TestCase):
             self.assertIsNone(self._guard(target, "", tool="Edit", tool_input=patch, **who))
             self.assertIsNone(self._guard(target, "sed -i s/a/b/ a.go", **who))
         self.assertIsNone(self._guard(target, "", tool="Edit", tool_input=code, session_id="normal"))
+        mode = _files(("copilot",))[".forge/runtime/modes/orchestrate.md"]
+        review_path = mode.split("## uncommitted changes review", 1)[1].split("\n1. ", 1)[0]
+        self.assertIn("Skipping steps 1 to 10 never skips the guard", review_path)  # trial: a review ran with the guard off
+        scan_path = mode.split("## full security scan", 1)[1].split("\n2. ", 1)[0]
+        self.assertIn("guard check in `git guard` first", scan_path)
         orchestrator_file = _files(("copilot",))[".github/agents/forge-orchestrator.agent.md"]
+        self.assertIn("for every request (a run, a review of uncommitted changes", orchestrator_file)
         self.assertIn('"edit"', orchestrator_file)  # to save reviews; the hook limits the paths
         self.assertIn("Save each review in the run folder", orchestrator_file)
 

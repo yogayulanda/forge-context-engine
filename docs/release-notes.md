@@ -5,6 +5,8 @@
 Changed:
 
 - Saved artifacts: one folder per request, `.forge/generated/runs/<YYYY-MM-DD>-<slug>/`, with fixed names (`plan.md`, `ecp.md`, `execution.md`, `test.md`, `review.md`, `security.md`, `run.md`). The orchestrator sets the folder once and passes it to every worker as `run_dir`, so workers no longer invent near-duplicate names. A fix round overwrites its report. Security scans go to `.forge/generated/security-scan/<YYYY-MM-DD>/`, the run log to `.forge/generated/run-log.md`. Rules: `.forge/runtime/meta/conventions-artifacts.md`.
+- Copilot git guard: the orchestrator, planner, and reviewer can no longer change code through the shell either: redirects (`>`, `>>`), `tee`, `cp`, `mv`, `rm`, inline Python or Node scripts that write, and formatters (`gofmt -w`, `go fmt`, `prettier --write`, `eslint --fix`) are denied outside `.forge/generated/`, `.forge/temp/`, and the orchestrator's own files. A script file that writes is still not seen.
+- `uncommitted changes review`: the orchestrator ends its turn after the review and fixes only through `forge-executor` after the human's reply.
 - `forge update --tools <list>` without `claude` no longer stops on a `CLAUDE.md` written by an older Forge version: the Forge block is removed (the file is archived when nothing else is in it), your own text outside the block stays, and an earlier archive is never overwritten (a dated copy is made instead). A real conflict now says what to do.
 - `forge update` moves files from the old `plans/`, `ecp/`, `reports/`, `reviews/` folders into the new layout. It never overwrites, and it lists every file it left in place.
 

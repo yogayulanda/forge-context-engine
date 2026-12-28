@@ -50,6 +50,16 @@ LESSONS_FILE = ".forge/agents/team-lessons.md"  # only the orchestrator writes r
 TECH_DEBT_DEFAULT = "docs/tech-debt.md"  # artifacts.tech_debt_file; the orchestrator merges worker findings into it
 AI_TRAILER = re.compile(r"co-authored-by:[^\n]*\b(?:copilot|claude|codex|cursor)\b", re.I)
 SHELL_EDIT = re.compile(r"\bsed\s[^|;&\n]*(?:-i|--in-place)|\bperl\s[^|;&\n]*-\w*i|\bgit\s+(?:apply|am)\b|\bpatch\s+-")
+# Shell commands that write files. For a role that may not edit code, every target must be an allowed path.
+REDIRECT = re.compile(r"(?<![<&\d])\d?>>?(?!&)\s*([^\s;&|<>()]+)")
+HEREDOC = re.compile(r"<<-?\s*(['\"]?)(\w+)\1[^\n]*\n(?:.*?\n)??\s*\2[ \t]*(?=\n|$)", re.S)
+QUOTED = re.compile(r"'[^']*'|\"(?:\\.|[^\"\\])*\"")
+INLINE_SCRIPT = re.compile(r"\b(?:python3?|node|ruby|perl)\s+(?:-\w+\s+)*-[ce]\b.*\b(?:write|open|unlink|rename|writeFile|appendFile|rm)\b", re.S)
+FORMATTERS = re.compile(
+    r"\b(?:gofmt|goimports)\s[^|;&\n]*-w\b|\bgo\s+(?:fmt|fix|mod\s+tidy|get)\b|\bprettier\s[^|;&\n]*--write\b"
+    r"|\beslint\s[^|;&\n]*--fix\b|\bruff\s+(?:format|check\s[^|;&\n]*--fix)\b|\bblack\s|\bnpm\s+(?:install|i|ci|uninstall)\b"
+)
+WRITE_COMMANDS = {"tee": "all", "cp": "last", "mv": "all", "install": "last", "rm": "all", "truncate": "all", "touch": "all", "ln": "last"}
 COPILOT_SESSIONS_DIR = Path(__file__).resolve().parents[2] / "temp" / "git-guard"
 COMMAND_PREFIXES = {"sudo", "env", "command", "exec", "nohup", "time", "xargs"}
 SHELLS = {"sh", "bash", "zsh", "dash"}
@@ -237,14 +247,52 @@ def _tech_debt_file(root: Path) -> str:
     return path if path.endswith(".md") and inside and ".git" not in Path(path).parts else TECH_DEBT_DEFAULT
 
 
-def _edit_allowed(tool_input: object, cwd: str, role: str) -> bool:
+def _allowed_targets(role: str) -> tuple[Path, list[Path]]:
     root = Path(__file__).resolve().parents[3]
-    paths = _edit_paths(tool_input)
     allowed = [(root / folder).resolve() for folder in EDIT_ALLOWED_DIRS]
     if role == "orchestrator":
         allowed.append((root / LESSONS_FILE).resolve())
         allowed.append((root / _tech_debt_file(root)).resolve())
+    return root.resolve(), allowed
+
+
+def _edit_allowed(tool_input: object, cwd: str, role: str) -> bool:
+    _, allowed = _allowed_targets(role)
+    paths = _edit_paths(tool_input)
     return bool(paths) and all(any((Path(cwd) / p).resolve().is_relative_to(a) for a in allowed) for p in paths)
+
+
+def _write_targets(command: str) -> list[str]:
+    """Paths a shell command writes to, as far as plain parsing can see. Quoted text and heredoc bodies are data."""
+    plain = QUOTED.sub("''", HEREDOC.sub("", command))
+    targets = REDIRECT.findall(plain)
+    for tokens in _segments(command):
+        while tokens and os.path.basename(tokens[0]) in COMMAND_PREFIXES:
+            tokens = tokens[1:]
+        if not tokens:
+            continue
+        kind = WRITE_COMMANDS.get(os.path.basename(tokens[0]))
+        args = [a for a in tokens[1:] if not a.startswith("-")]
+        if kind == "all":
+            targets.extend(args)
+        elif kind == "last" and args:
+            targets.append(args[-1])
+        targets.extend(a[3:] for a in tokens[1:] if tokens[0] == "dd" and a.startswith("of="))
+    return targets
+
+
+def _shell_writes_code(command: str, cwd: str, role: str) -> bool:
+    """True when a shell command may change a file that only the executor or tester may change."""
+    if SHELL_EDIT.search(command) or FORMATTERS.search(command) or INLINE_SCRIPT.search(QUOTED.sub(lambda m: m.group(0)[1:-1], command)):
+        return True
+    root, allowed = _allowed_targets(role)
+    for target in _write_targets(command):
+        if target in ("/dev/null", "/dev/stdout", "/dev/stderr"):
+            continue
+        path = (Path(cwd) / os.path.expanduser(target)).resolve()
+        if path.is_relative_to(root) and not any(path.is_relative_to(a) for a in allowed):
+            return True
+    return False
 
 
 def _remembered(root: Path) -> bool:
@@ -302,7 +350,7 @@ def main(argv: list[str]) -> int:
         role, may_edit = _copilot_role(payload, command)
         if role is None:
             return 0
-        if not may_edit and (not _edit_allowed(tool_input, cwd, role) if is_edit else SHELL_EDIT.search(command)):
+        if not may_edit and (not _edit_allowed(tool_input, cwd, role) if is_edit else _shell_writes_code(command, cwd, role)):
             return _block(
                 "only forge-executor and forge-tester change code in this session. Start that worker with the task tool; "
                 "if the run stopped, tell the human why and what to reply. For edits without Forge workers, the human starts a new session"
