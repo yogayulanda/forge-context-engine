@@ -19,6 +19,19 @@ def has_managed_block(content: str) -> bool:
     return START_MARKER in content and END_MARKER in content
 
 
+def remove_managed_block(existing: str) -> str:
+    """Return the file text without the Forge managed block; text outside it is kept as written."""
+
+    if not has_managed_block(existing):
+        return existing
+    start = existing.index(START_MARKER)
+    end = existing.index(END_MARKER) + len(END_MARKER)
+    before = existing[:start].rstrip()
+    after = existing[end:].strip()
+    kept = "\n\n".join(part for part in (before, after) if part)
+    return f"{kept}\n" if kept else ""
+
+
 def upsert_managed_block(existing: str, managed_content: str) -> tuple[str, str]:
     """Insert or update a Forge managed block in an existing text file."""
 
