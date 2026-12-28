@@ -13,22 +13,19 @@
 
 Saved generated artifacts are optional working files under `.forge/generated/...`.
 
-Directories:
+Directory: one run folder per request.
 
 ```text
-.forge/generated/plans/
-.forge/generated/ecp/
-.forge/generated/reports/
-.forge/generated/reviews/
+.forge/generated/runs/YYYY-MM-DD-<slug>/
 ```
 
 Naming guidance:
 
 ```text
-.forge/generated/plans/YYYY-MM-DD-<slug>-plan.md
-.forge/generated/ecp/YYYY-MM-DD-<slug>-ecp.md
-.forge/generated/reports/YYYY-MM-DD-<slug>-execution-report.md
-.forge/generated/reviews/YYYY-MM-DD-<slug>-review.md
+.forge/generated/runs/YYYY-MM-DD-<slug>/plan.md
+.forge/generated/runs/YYYY-MM-DD-<slug>/ecp.md
+.forge/generated/runs/YYYY-MM-DD-<slug>/execution.md
+.forge/generated/runs/YYYY-MM-DD-<slug>/review.md
 ```
 
 Metadata guidance:
@@ -59,11 +56,11 @@ Persistence behavior:
 
 ## Dogfood Scenario
 
-1. Create a sample plan artifact in a temp repo at `.forge/generated/plans/2026-06-05-sample-change-plan.md`.
+1. Create a sample plan artifact in a temp repo at `.forge/generated/runs/2026-06-05-sample-change/plan.md`.
 2. Continue with implementation mode from that plan and verify the result is an ECP, not code execution.
-3. Create a sample ECP artifact at `.forge/generated/ecp/2026-06-05-sample-change-ecp.md`.
+3. Create a sample ECP artifact at `.forge/generated/runs/2026-06-05-sample-change/ecp.md`.
 4. Continue with execute mode from that ECP and verify execution stays inside approved scope.
-5. Create a sample execution report at `.forge/generated/reports/2026-06-05-sample-change-execution-report.md`.
+5. Create a sample execution report at `.forge/generated/runs/2026-06-05-sample-change/execution.md`.
 6. Continue with review mode from that report and verify review remains read-only.
 7. Re-run one continuation flow with a stale or contradictory artifact and verify the outcome blocks or requests more context.
 

@@ -99,7 +99,8 @@ class OrchestrateContractTests(unittest.TestCase):
             "Validation is red",
             "Never merge, tag, release, deploy",
             "fresh context",
-            "orchestration-report.md",
+            "`run.md` in the run folder",
+            "conventions-artifacts.md",
             "| Target tool |",
             "## Steps",
             "Diff risk check",
@@ -216,7 +217,7 @@ class OrchestrateContractTests(unittest.TestCase):
         self.assertIn("The staged files differ from ECP-scope files", stops)
 
     RESULT_FIELDS = ("role:", "status:", "verdict:", "artifact:", "changed_files:", "note:")
-    ENVELOPE_FIELDS = ("role", "prompt", "specialties", "request", "inputs", "fix_scope", "fresh_context", "branch", "base")
+    ENVELOPE_FIELDS = ("role", "prompt", "specialties", "request", "run_dir", "inputs", "fix_scope", "fresh_context", "branch", "base")
 
     @staticmethod
     def _block(text: str, marker: str) -> list[str]:
@@ -315,11 +316,12 @@ class OrchestrateContractTests(unittest.TestCase):
             "specs/orchestrate.md": (ROOT / "specs/orchestrate.md").read_text(encoding="utf-8"),
         }
         for name, text in sources.items():
-            self.assertIn(".forge/generated/plans/YYYY-MM-DD-<slug>-plan.md", text, name)
+            self.assertIn("plan.md", text, name)
+            self.assertNotIn("-plan.md", text, name)
             self.assertIn("ready_for_implementation", text, name)
             self.assertNotIn("-sdd.md", text, name)
             self.assertNotIn("`draft`", text, name)
-        self.assertIn("SDD -> .forge/generated/plans/<YYYY-MM-DD>-<slug>-plan.md", self.mode)
+        self.assertIn("SDD -> plan.md", self.mode)
         step2 = next(line for line in self.mode.splitlines() if line.startswith("2. Clarify"))
         for status in ("`ready_for_implementation`", "`blocked_by_decision`", "`needs_more_context`"):
             self.assertIn(status, step2)
@@ -416,11 +418,11 @@ class OrchestrateResumeInPlaceTests(unittest.TestCase):
                 "the current branch is its `Run` branch",
                 "`[ecp] Gate 2` step is `✓` and no step is `✗`",
                 "in the ECP `Files likely to change`, a report `Artifacts` table path",
-                "path under `.forge/generated/` whose file name starts with the ECP's `<YYYY-MM-DD>-<slug>`",
+                "a report `Artifacts` table path inside that run folder",
                 "test paths in the `testing` overlay while a `[test]` step",
                 "Re-run execute only when the execution report is missing (per the report `Artifacts` table)",
                 "the last `[execute]` step is `✱`, with the ECP, plus the last review findings if any, as the fix scope (the same round, not a new one)",
-                "Every path in the report `Artifacts` table, not only those in `git status --porcelain`, must be under `.forge/generated/`",
+                "Every path in the report `Artifacts` table, not only those in `git status --porcelain`, must be inside that run folder",
                 "a new reviewer in fresh context; never resume at Publish",
                 "the counter never resets and the limit stays 2",
                 "Resume in place (from <step>; fix rounds used: <n>)",
@@ -520,7 +522,7 @@ class OrchestrateHostInteractionTests(unittest.TestCase):
     def test_report_steps_carry_stage_ids(self) -> None:
         for name, mode in self.modes.items():
             steps = mode.split("## Steps\n", 1)[1].split("\n\n", 1)[0].splitlines()
-            self.assertEqual(len(steps), 10, name)
+            self.assertEqual(len(steps), 11, name)
             for line in steps:
                 self.assertRegex(line, r"^[✓✱○✗] \[(clarify|sdd|ecp|execute|test|review|publish)\] ", name)
 
@@ -840,6 +842,15 @@ class CopilotOrchestrateTests(unittest.TestCase):
         lessons = {"path": ".forge/agents/team-lessons.md", "file_text": "x"}
         self.assertIsNone(self._guard(target, "", tool="Write", tool_input=lessons, **orchestrator))
         self.assertIsNotNone(self._guard(target, "", tool="Write", tool_input={"path": ".forge/agents/backend.md"}, **orchestrator))
+        debt = {"path": "docs/tech-debt.md", "file_text": "x"}
+        self.assertIsNone(self._guard(target, "", tool="Write", tool_input=debt, **orchestrator))
+        self.assertIsNotNone(self._guard(target, "", tool="Write", tool_input=debt, **planner))
+        config = target / ".forge/forge.config.yaml"
+        config.write_text(config.read_text(encoding="utf-8").replace("tech_debt_file: docs/tech-debt.md", "tech_debt_file: notes/debt.md"), encoding="utf-8")
+        self.assertIsNone(self._guard(target, "", tool="Write", tool_input={"path": "notes/debt.md"}, **orchestrator))
+        self.assertIsNotNone(self._guard(target, "", tool="Write", tool_input=debt, **orchestrator))
+        config.write_text(config.read_text(encoding="utf-8").replace("tech_debt_file: notes/debt.md", "tech_debt_file: main.go"), encoding="utf-8")
+        self.assertIsNotNone(self._guard(target, "", tool="Write", tool_input={"path": "main.go"}, **orchestrator))  # only a Markdown file
         for who in (helper, planner):  # workers never write the rules they follow
             self.assertIsNotNone(self._guard(target, "", tool="Write", tool_input=lessons, **who))
         for agent in ("forge-executor", "forge-tester"):
@@ -849,7 +860,7 @@ class CopilotOrchestrateTests(unittest.TestCase):
         self.assertIsNone(self._guard(target, "", tool="Edit", tool_input=code, session_id="normal"))
         orchestrator_file = _files(("copilot",))[".github/agents/forge-orchestrator.agent.md"]
         self.assertIn('"edit"', orchestrator_file)  # to save reviews; the hook limits the paths
-        self.assertIn("Save each review there", orchestrator_file)
+        self.assertIn("Save each review in the run folder", orchestrator_file)
 
     def test_doctor_names_one_cause_and_one_fix(self) -> None:
         target = self._install()

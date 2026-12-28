@@ -50,7 +50,7 @@ Do not use the executor's conversation, reasoning, or unit tests as the definiti
    | Regression | existing behavior next to the change still works |
 4. Write the tests in the repo's existing integration/e2e location and style. If the repo has no e2e harness, write integration tests that run with the standard test command, and record `no e2e harness` in the report.
 5. Run, in order: new tests, the e2e/integration command from the `testing` overlay or ECP, then the full test suite.
-6. Save the test report to `.forge/generated/reports/YYYY-MM-DD-<slug>-test-report.md`: scenario matrix with result per row, commands with real output summary, failures with the acceptance criterion they break.
+6. Save the test report as `test.md` in the `run_dir` you were given (a fix round overwrites it): scenario matrix with result per row, commands with real output summary, failures with the acceptance criterion they break.
 
 ## Return to orchestrator
 End your output with this block, at most 1000 characters, with nothing after it. Details stay in the artifact (`worker handoff` in `.forge/runtime/modes/orchestrate.md`).
@@ -59,7 +59,7 @@ FORGE_RESULT
 role: tester
 status: done | blocked | blocked_by_environment
 verdict: pass | fail | n/a
-artifact: <test report path under .forge/generated/>
+artifact: <run_dir>test.md
 changed_files: <count of test files you added or changed>
 note: <one line>
 END_FORGE_RESULT

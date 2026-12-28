@@ -87,13 +87,18 @@ Persist only when one of these is true:
 
 Do not persist artifacts during read-only modes by default. If a read-only mode is explicitly asked to save its output, save only to `.forge/generated/...` and keep the mode's no-code-change boundary intact.
 
-Saved artifact directories:
+Saved artifact layout: one folder per request, with fixed file names.
 
 ```text
-.forge/generated/plans/
-.forge/generated/ecp/
-.forge/generated/reports/
-.forge/generated/reviews/
+.forge/generated/runs/YYYY-MM-DD-<slug>/plan.md        plan
+.forge/generated/runs/YYYY-MM-DD-<slug>/ecp.md         ecp
+.forge/generated/runs/YYYY-MM-DD-<slug>/execution.md   execution_report
+.forge/generated/runs/YYYY-MM-DD-<slug>/test.md        test_report (forge-orchestrate)
+.forge/generated/runs/YYYY-MM-DD-<slug>/review.md      review_report
+.forge/generated/runs/YYYY-MM-DD-<slug>/security.md    security review (forge-orchestrate)
+.forge/generated/runs/YYYY-MM-DD-<slug>/run.md         orchestration_report (forge-orchestrate)
+.forge/generated/security-scan/YYYY-MM-DD/index.md     full security scan index, plus <part>.md
+.forge/generated/run-log.md                            one row per orchestrate run, local
 ```
 
 Generated artifact types:
@@ -103,23 +108,16 @@ Generated artifact types:
 - `review_report`
 - `orchestration_report` and `test_report` (only from `forge-orchestrate`, see `specs/orchestrate.md`)
 
-Recommended naming pattern:
-
-```text
-.forge/generated/plans/YYYY-MM-DD-<slug>-plan.md
-.forge/generated/ecp/YYYY-MM-DD-<slug>-ecp.md
-.forge/generated/reports/YYYY-MM-DD-<slug>-execution-report.md
-.forge/generated/reviews/YYYY-MM-DD-<slug>-review.md
-.forge/generated/reports/YYYY-MM-DD-<slug>-orchestration-report.md
-.forge/generated/reports/YYYY-MM-DD-<slug>-test-report.md
-```
-
-Naming rules:
-- Use lowercase kebab-case for `<slug>`.
-- Include the creation date in `YYYY-MM-DD` format.
-- Include the artifact type suffix in the filename.
+Naming rules (full text in `.forge/runtime/meta/conventions-artifacts.md`):
+- The run folder is set once per request, before the first file. In `forge-orchestrate` the orchestrator sets it and passes it to every worker; workers never build a name. A later lifecycle mode that continues from a saved artifact writes into that artifact's folder.
+- `<slug>` is lowercase kebab-case, at most 40 characters: the ticket when there is one, then 2 to 4 goal words. No version or status suffixes (`-v2`, `-final`, `-2`).
+- Before making a folder, check `.forge/generated/runs/` and reuse the folder of the same request.
+- A fix round overwrites the report of its type; the round history lives in `run.md`.
 - Avoid ambiguous names such as `latest.md`, `current.md`, or `final.md`.
-- Do not overwrite an existing generated artifact without explicit human approval.
+- Outside `forge-orchestrate`, do not overwrite an existing generated artifact without explicit human approval.
+- `forge update` moves artifacts from the older `plans/`, `ecp/`, `reports/`, `reviews/` folders into this layout. It never overwrites; a file it cannot map stays in place and is listed.
+
+Tech debt log: `forge-orchestrate` keeps a committed log of debt that workers saw in touched code, at `artifacts.tech_debt_file` (default `docs/tech-debt.md`, outside `.forge/` so it is shared when `.forge/` is ignored). It is a team document, not curated context and not a generated artifact.
 
 `.forge/generated/*` remains generated artifact output. It is loaded only by explicit reference, mode handoff, or task relevance.
 
@@ -183,7 +181,7 @@ Purpose:
 Recommended save path:
 
 ```text
-.forge/generated/plans/YYYY-MM-DD-<slug>-plan.md
+.forge/generated/runs/YYYY-MM-DD-<slug>/plan.md
 ```
 
 Minimum contents:
@@ -219,7 +217,7 @@ Purpose:
 Recommended save path:
 
 ```text
-.forge/generated/ecp/YYYY-MM-DD-<slug>-ecp.md
+.forge/generated/runs/YYYY-MM-DD-<slug>/ecp.md
 ```
 
 Minimum contents:
@@ -249,7 +247,7 @@ Purpose:
 Recommended save path:
 
 ```text
-.forge/generated/reports/YYYY-MM-DD-<slug>-execution-report.md
+.forge/generated/runs/YYYY-MM-DD-<slug>/execution.md
 ```
 
 Minimum contents:
@@ -279,7 +277,7 @@ Purpose:
 Recommended save path:
 
 ```text
-.forge/generated/reviews/YYYY-MM-DD-<slug>-review.md
+.forge/generated/runs/YYYY-MM-DD-<slug>/review.md
 ```
 
 Minimum contents:
@@ -319,9 +317,9 @@ Supported mode mapping:
 Continuation examples:
 
 ```text
-Use Forge implementation mode from .forge/generated/plans/2026-06-05-add-export-plan.md
-Use Forge execute mode from .forge/generated/ecp/2026-06-05-add-export-ecp.md
-Use Forge review mode from .forge/generated/reports/2026-06-05-add-export-execution-report.md
+Use Forge implementation mode from .forge/generated/runs/2026-06-05-add-export/plan.md
+Use Forge execute mode from .forge/generated/runs/2026-06-05-add-export/ecp.md
+Use Forge review mode from .forge/generated/runs/2026-06-05-add-export/execution.md
 ```
 
 Required continuation checks:

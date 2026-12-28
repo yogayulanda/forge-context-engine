@@ -22,7 +22,7 @@ updated: 2026-12-25
 - `.forge/runtime/meta/security/branch-review.md` and `.forge/runtime/agents/specialties/security.md`, when `risk check` below matches
 - Approved plan, ECP, execution report, and validation results
 - `.forge/context/14-decisions-assumptions-and-constraints.md`, `.forge/context/99-open-questions.md`
-- `.forge/generated/<relevant>`
+- The run folder of the change under review
 
 ## exclude
 - `.forge/context` files unrelated to the task
@@ -66,7 +66,8 @@ Do this first in every review, before you look for findings.
 - When reviewing executed changes, name the exact diff surface reviewed under `Diff Reviewed`.
 - If no diff or changed-file evidence is available, say that explicitly and usually return `needs_more_validation`.
 - Answer in chat by `Chat reply format` in `.forge/adapter.md`. Save a review report when the user asks or when the full content does not fit that format; `## outputs` lists the sections of the saved file.
-- When saving, use `.forge/generated/reviews/YYYY-MM-DD-<slug>-review.md` and avoid overwriting an existing artifact without explicit approval.
+- When saving, write `review.md` in the change's run folder, or a new one (`.forge/runtime/meta/conventions-artifacts.md`), and avoid overwriting an existing artifact without explicit approval.
+- End the report with a `Tech debt` section (`conventions-artifacts.md`). Outside `forge-orchestrate`, update the tech debt log only when the human asks.
 - Do not fix code directly.
 
 ## outputs
@@ -83,6 +84,7 @@ Do this first in every review, before you look for findings.
 - Lifecycle Boundary Assessment.
 - Security / Risk Assessment.
 - Context Impact.
+- Tech debt.
 - Recommended Next Step.
 
 ## context impact contract

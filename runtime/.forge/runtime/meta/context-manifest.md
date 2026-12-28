@@ -25,7 +25,8 @@ Routing map for Forge files. Use it only when you do not know which file to open
 | Repository terms | `.forge/context/98-glossary.md` |
 | Readiness factors, only for `ai-readiness` | `.forge/runtime/meta/ai-readiness-factors.md` |
 | Security checklists, one file at a time | `.forge/runtime/meta/security/README.md` |
-| Saved plans, ECPs, reports, reviews | `.forge/generated/` |
+| Saved plans, ECPs, reports, reviews | `.forge/generated/runs/<YYYY-MM-DD>-<slug>/` (`conventions-artifacts.md`) |
+| Known tech debt | `artifacts.tech_debt_file`, default `docs/tech-debt.md` |
 | Proposed context changes | `.forge/context-patches/` |
 
 Never loaded by default: `.forge/temp/`, `.forge/cache/`, `.forge/context-archive/`, `status: deprecated` files, all of `.forge/context` at once, or every linked workspace repository.

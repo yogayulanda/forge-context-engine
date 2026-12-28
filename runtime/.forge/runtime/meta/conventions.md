@@ -27,6 +27,7 @@ Load only the file the task needs.
 | `conventions-risk.md` | Risk levels, governance checks, safety boundaries, source exposure, secret handling |
 | `conventions-language.md` | Naming, engineering style, context language, reference stability |
 | `conventions-git.md` | Branch names, commit messages, MR/PR titles and bodies |
+| `conventions-artifacts.md` | Saving plans, ECPs, reports, and reviews (run folder names); the tech debt log |
 
 ## Scoped Loading
 

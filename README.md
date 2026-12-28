@@ -140,9 +140,15 @@ Edit `.forge/forge.config.yaml`. The settings most teams change:
 
 `forge update` keeps your edits to this file and lists new settings you do not have yet.
 
+### Tech debt log
+
+`forge-orchestrate` keeps `docs/tech-debt.md` up to date. The executor and the reviewers report problems they saw in the code they touched but did not fix. Each item has a severity (`high`, `medium`, `low`) and a category (`reliability`, `performance`, `security`, `maintainability`, `testing`); `high` items come first. Security items say what is weak and how to fix it, never how to attack it. The orchestrator adds them once, without duplicates, marks fixed ones `resolved`, and commits the file with the change, so the team sees it even when `.forge/` is gitignored. Change the path with `artifacts.tech_debt_file` in `.forge/forge.config.yaml`.
+
+Every run keeps its files in one folder, for example `.forge/generated/runs/2026-12-28-pay-123-transfer-timeout/` with `plan.md`, `ecp.md`, `execution.md`, `test.md`, `review.md`, and `run.md`. `forge update` moves files from the older layout into it.
+
 ### Learn from earlier runs
 
-`forge-orchestrate` logs every run in `.forge/generated/reports/run-log.md`. Ask for `forge-learn` when a problem repeats: it proposes at most 3 rules, and writes the ones you approve to `.forge/agents/team-lessons.md`. Every worker reads that file. When Forge itself is the cause, you get a feedback text without company data to open an issue with.
+`forge-orchestrate` logs every run in `.forge/generated/run-log.md`. Ask for `forge-learn` when a problem repeats: it proposes at most 3 rules, and writes the ones you approve to `.forge/agents/team-lessons.md`. Every worker reads that file. When Forge itself is the cause, you get a feedback text without company data to open an issue with.
 
 ### Personal profile (optional)
 

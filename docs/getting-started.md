@@ -153,10 +153,10 @@ Manual setup remains available when you want to copy runtime files directly.
    Recommended saved artifact paths:
 
    ```text
-   .forge/generated/plans/YYYY-MM-DD-<slug>-plan.md
-   .forge/generated/ecp/YYYY-MM-DD-<slug>-ecp.md
-   .forge/generated/reports/YYYY-MM-DD-<slug>-execution-report.md
-   .forge/generated/reviews/YYYY-MM-DD-<slug>-review.md
+   .forge/generated/runs/YYYY-MM-DD-<slug>/plan.md
+   .forge/generated/runs/YYYY-MM-DD-<slug>/ecp.md
+   .forge/generated/runs/YYYY-MM-DD-<slug>/execution.md
+   .forge/generated/runs/YYYY-MM-DD-<slug>/review.md
    ```
 
    Default behavior is still chat output first. Saved artifacts are working files only; they are not `.forge/context`, and they are not auto-promoted into durable context.
@@ -254,9 +254,9 @@ Small, low-risk edits can skip `plan` when the scope is obvious. Risky, ambiguou
 Saved artifact continuation examples:
 
 ```text
-Use Forge implementation mode from .forge/generated/plans/2026-06-05-add-export-plan.md
-Use Forge execute mode from .forge/generated/ecp/2026-06-05-add-export-ecp.md
-Use Forge review mode from .forge/generated/reports/2026-06-05-add-export-execution-report.md
+Use Forge implementation mode from .forge/generated/runs/2026-06-05-add-export/plan.md
+Use Forge execute mode from .forge/generated/runs/2026-06-05-add-export/ecp.md
+Use Forge review mode from .forge/generated/runs/2026-06-05-add-export/execution.md
 ```
 
 Next, read [First Workflow](first-workflow.md) to see this path end to end, then use [Mode Selection](mode-selection.md) when you need to choose the smallest fitting lifecycle mode.
@@ -266,7 +266,7 @@ Next, read [First Workflow](first-workflow.md) to see this path end to end, then
 Use these paths consistently:
 
 - `.forge/context/` for curated source-of-truth context
-- `.forge/generated/plans/`, `.forge/generated/ecp/`, `.forge/generated/reports/`, `.forge/generated/reviews/` for saved working artifacts
+- `.forge/generated/runs/<YYYY-MM-DD>-<slug>/` for saved working artifacts, one folder per request
 - `.forge/context-patches/` for reviewable durable-context update proposals
 - `.forge/temp/` and `.forge/cache/` for local-only scratch and cache
 

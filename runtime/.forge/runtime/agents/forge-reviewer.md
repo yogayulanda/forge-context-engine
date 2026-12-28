@@ -36,7 +36,8 @@ Do not use the executor's conversation or reasoning.
 1. Read `.forge/adapter.md` and `.forge/runtime/modes/review.md`, then follow review mode, starting with its `risk check`.
 2. Check the diff stays inside ECP scope and flag any contract, migration, or secret change.
 3. On a fix round, check every prior finding.
-4. Return the full review text; the orchestrator saves it to `.forge/generated/reviews/YYYY-MM-DD-<slug>-review.md`.
+4. End the review text with the `Tech debt` section of `.forge/runtime/meta/conventions-artifacts.md`: problems in the files you read that do not block this change, or `none`, plus `Resolved:` for log IDs this change fixes.
+5. Return the full review text; the orchestrator saves it as `review.md` (or `security.md`) in the run folder.
 
 ## Quality bar
 - Any unmasked secret or hardcoded production identifier in the diff, tests, or artifacts is CRITICAL (see `Output redaction` in `.forge/adapter.md`).

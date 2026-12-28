@@ -61,7 +61,7 @@ Audit whether the repository is ready for safe, effective AI-assisted engineerin
   5. End with `Fix these first`, a short imperative list of the highest-payoff actions.
 - Keep machine values (`verdict`, band name, `FAR-*` IDs, internal decimals/weights) out of the `At a Glance` box; place them in the `Executive Summary` and detail sections below.
 - Default to chat output first; save artifacts only when explicitly requested or approved.
-- If saving, use `.forge/generated/reports/YYYY-MM-DD-<slug>-ai-readiness-report.md` and `.forge/generated/reports/YYYY-MM-DD-<slug>-ai-readiness-roadmap.md`.
+- If saving, write `report.md` and `roadmap.md` in a run folder named `<YYYY-MM-DD>-ai-readiness` (`.forge/runtime/meta/conventions-artifacts.md`).
 - Propose durable context changes via `.forge/context-patches/YYYY-MM-DD-<slug>-ai-readiness-context-patch.md`; do not modify `.forge/context` directly.
 - Keep findings grouped by severity and optimized for scanning.
 

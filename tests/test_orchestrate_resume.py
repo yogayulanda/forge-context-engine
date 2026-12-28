@@ -112,7 +112,7 @@ class ResumeInPlaceFailurePathTests(unittest.TestCase):
 
     def test_ArtifactsRow_OutsideGeneratedOrOtherSlug_NotAdopted(self) -> None:
         # Fix round 1 (S1): an Artifacts row naming src/x.py or another slug's artifact must not widen scope.
-        clause = "a report `Artifacts` table path under `.forge/generated/` whose file name starts with the ECP's `<YYYY-MM-DD>-<slug>`"
+        clause = "a report `Artifacts` table path inside that run folder"
         for name, mode in self.modes.items():
             step = self._step(mode)
             self.assertIn(clause, step, name)
@@ -124,8 +124,8 @@ class ResumeInPlaceFailurePathTests(unittest.TestCase):
     def test_ReportLocated_ByEcpDateAndSlug_NotAnyReport(self) -> None:
         # Fix round 1 (R1): a report from another run or date must not be read.
         for name, mode in self.modes.items():
-            self.assertIn("the orchestration report whose file name has the ECP file's date and slug exists", self._step(mode), name)
-        self.assertIn("the orchestration report whose file name has the ECP file's date and slug exists", self.spec)
+            self.assertIn("`run.md` exists in the ECP's run folder", self._step(mode), name)
+        self.assertIn("only when `run.md` exists in the ECP's run folder", self.spec)
 
     def test_ExecuteRerun_WhenLastExecuteInProgress_SameRoundWithLastFindings(self) -> None:
         # Fix round 1 (R2): an interrupted fix-round execute is redone in the same round, not skipped or counted twice.
@@ -147,8 +147,7 @@ class ResumeInPlaceFailurePathTests(unittest.TestCase):
     def test_EveryArtifactsPath_MustBeUnderGeneratedWithEcpPrefix_InModeAndSpec(self) -> None:
         # Fix round 2: a gitignored `.env` listed in `Artifacts` is invisible to porcelain but force-added at step 9.
         mode_rule = (
-            "Every path in the report `Artifacts` table, not only those in `git status --porcelain`, must be under "
-            "`.forge/generated/` with a file name starting with the ECP's `<YYYY-MM-DD>-<slug>`"
+            "Every path in the report `Artifacts` table, not only those in `git status --porcelain`, must be inside that run folder"
         )
         mode_reason = "because gitignored files never appear in porcelain but step 9 force-adds every `Artifacts` path"
         for name, mode in self.modes.items():
@@ -159,8 +158,7 @@ class ResumeInPlaceFailurePathTests(unittest.TestCase):
             self.assertLess(step.index(mode_rule), step.index("If any condition fails, stop for a dirty tree."), name)
         section = self.spec.split("## 9a. Resume in place", 1)[1].split("\n## ", 1)[0]
         self.assertIn(
-            "Every path in the report `Artifacts` table, not only changed or untracked ones, must be under "
-            "`.forge/generated/` with a file name starting with the ECP's `<YYYY-MM-DD>-<slug>`",
+            "Every path in the report `Artifacts` table, not only changed or untracked ones, must be inside that run folder",
             section,
         )
         self.assertIn(

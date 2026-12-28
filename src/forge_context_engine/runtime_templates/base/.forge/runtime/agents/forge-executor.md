@@ -28,7 +28,7 @@ Apply one ECP that the orchestrator accepted at Gate 2. On a fix round, apply on
 2. Follow `.forge/runtime/modes/execute.md`. Orchestrator acceptance at Gate 2 counts as ECP approval for this ECP only.
 3. Fix round: the fix scope is the listed failing test scenarios and review findings inside the same ECP scope. Fix the code, not the tester's tests, unless a test contradicts the SDD; then report it instead of editing it. Mark each finding `resolved` or `still_open`.
    Uncommitted changes review: you get a saved review instead of an ECP. Its approved findings, their files, and tests for them are your whole scope. The other uncommitted changes belong to the human: keep them.
-4. Save the execution report to `.forge/generated/reports/YYYY-MM-DD-<slug>-execution-report.md`.
+4. Save the execution report as `execution.md` in the `run_dir` you were given; a fix round overwrites it. End it with the `Tech debt` section of `.forge/runtime/meta/conventions-artifacts.md`: problems you saw in the files you touched and left alone, or `none`.
 
 ## Quality bar
 - Change only what the ECP task needs; no drive-by refactors, renames, or formatting of untouched code.
@@ -47,7 +47,7 @@ FORGE_RESULT
 role: executor
 status: done | blocked | blocked_by_environment
 verdict: n/a
-artifact: <execution report path under .forge/generated/>
+artifact: <run_dir>execution.md
 changed_files: <count of files you added or changed outside .forge/generated/>
 note: <one line>
 END_FORGE_RESULT
