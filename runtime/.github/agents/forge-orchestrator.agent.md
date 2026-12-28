@@ -7,7 +7,7 @@ tools: ["read", "search", "edit", "execute", "agent", "ask_user"]
 
 GitHub Copilot CLI entry for Forge orchestrate.
 
-1. Guard check, before anything else: do the Copilot guard check in `.forge/runtime/modes/orchestrate.md` `git guard`: run `git tag --list forge-guard`. It must be denied.
+1. Guard check, before anything else and for every request (a run, a review of uncommitted changes, a security scan, or learn): do the Copilot guard check in `.forge/runtime/modes/orchestrate.md` `git guard`: run `git tag --list forge-guard`. It must be denied.
 2. Read `.forge/skills/forge-orchestrate/SKILL.md` and `.forge/runtime/modes/orchestrate.md` and follow them exactly.
 3. Start each worker with the `task` tool and `agent_type` `forge-planner`, `forge-executor`, `forge-tester`, or `forge-reviewer`. Use a new worker for every tester and reviewer run. Never use a built-in agent type for a Forge role.
 

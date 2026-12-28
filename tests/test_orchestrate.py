@@ -877,7 +877,13 @@ class CopilotOrchestrateTests(unittest.TestCase):
             self.assertIsNone(self._guard(target, "", tool="Edit", tool_input=patch, **who))
             self.assertIsNone(self._guard(target, "sed -i s/a/b/ a.go", **who))
         self.assertIsNone(self._guard(target, "", tool="Edit", tool_input=code, session_id="normal"))
+        mode = _files(("copilot",))[".forge/runtime/modes/orchestrate.md"]
+        review_path = mode.split("## uncommitted changes review", 1)[1].split("\n1. ", 1)[0]
+        self.assertIn("Skipping steps 1 to 10 never skips the guard", review_path)  # trial: a review ran with the guard off
+        scan_path = mode.split("## full security scan", 1)[1].split("\n2. ", 1)[0]
+        self.assertIn("guard check in `git guard` first", scan_path)
         orchestrator_file = _files(("copilot",))[".github/agents/forge-orchestrator.agent.md"]
+        self.assertIn("for every request (a run, a review of uncommitted changes", orchestrator_file)
         self.assertIn('"edit"', orchestrator_file)  # to save reviews; the hook limits the paths
         self.assertIn("Save each review in the run folder", orchestrator_file)
 

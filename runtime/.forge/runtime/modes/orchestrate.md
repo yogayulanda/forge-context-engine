@@ -144,6 +144,8 @@ Optional. Use a tool only when the host provides it; each tool works on its own.
 ## uncommitted changes review
 Use this path instead of steps 1 to 10 when the human asks to review uncommitted changes, or to fix findings from a review of them. The uncommitted changes are the input here: the dirty-tree and protected-branch stops do not apply, because nothing is staged, committed, stashed, or pushed, and no branch, SDD, or ECP is made.
 
+Skipping steps 1 to 10 never skips the guard: on GitHub Copilot CLI, do the guard check in `git guard` first, before any other command, also when the request is only a review.
+
 No planner runs here, so pick the specialties yourself before the first worker, also when you enter at step 3: run `grep -sH '^applies_when:' .forge/agents/*.md .forge/runtime/agents/specialties/*.md`, match them to the changed files, pass the matching paths to every worker, for example `backend` and `backend-go` for Go code, and name them in your reply.
 
 1. Review: run the reviewer on `git diff HEAD` plus every untracked file from `git status --porcelain`, and the security reviewer when its `risk check` matches. The reviewer returns text and writes no file: save that text yourself, unchanged, as `review.md` in a new run folder (`conventions-artifacts.md`) before you reply, and link it. Later steps of this path write into the same folder. Each finding names the exact files to change and the fix.
@@ -156,7 +158,7 @@ No planner runs here, so pick the specialties yourself before the first worker, 
 ## full security scan
 Use this path when the human asks for a security scan of the whole repository or several folders. The scan is read-only, so the dirty-tree and protected-branch stops do not apply and no branch is made. The human starts it once; do not ask again between parts.
 
-1. Preflight: ask the preflight of `.forge/runtime/modes/security-scan.md` once, in one message. With the answer, show the parts and how many worker runs they take, and start.
+1. Preflight: on GitHub Copilot CLI, do the guard check in `git guard` first. Then ask the preflight of `.forge/runtime/modes/security-scan.md` once, in one message. With the answer, show the parts and how many worker runs they take, and start.
 2. Split: list the source folders with `git ls-files`, without vendored, generated, and build output. Make parts of one module each, at most about 40 source files; join small folders and split big ones. Order: login, permissions, and money first, then other entry points, then the rest. Add one last part, `repository-wide`: installed scan tools, dependencies, configuration, and CI files.
 3. Write the index `.forge/generated/security-scan/<YYYY-MM-DD>/index.md`: one row per part with folder, file count, status `todo`, `done`, or `failed`, and its report. Every source folder is in exactly one part or in the `Not scanned` list with a reason. Update it after every part. `continue the security scan` in a new session opens the newest scan folder and starts at its first part that is not `done`; it never starts a new folder.
 4. Scan: run a new reviewer per part with its folder, `security-scan.md`, and the `security` specialty, at most 3 at the same time when the host can, otherwise one by one. Save each returned text to `<part>.md` in the same scan folder. Retry a failed part once, then mark it `failed` and go on.
