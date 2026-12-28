@@ -1477,12 +1477,11 @@ class ContextProfileTests(unittest.TestCase):
                     selected_tools=("codex", "copilot"),
                 )
 
-            self.assertEqual(conflict_status, 1)
-            self.assertTrue((target / "CLAUDE.md").exists())
-            self.assertTrue((target / ".claude/.gitignore").exists())
-            self.assertTrue((target / ".claude/commands/forge-update-context.md").exists())
-            self.assertEqual(claude_path.read_text(encoding="utf-8"), "Project operator notes.\n\n" + original)
-            self.assertIn("manual review required", output.getvalue())
+            # The Forge block goes with the tool; the user's own notes stay in the file.
+            self.assertEqual(conflict_status, 0, output.getvalue())
+            self.assertEqual(claude_path.read_text(encoding="utf-8"), "Project operator notes.\n")
+            self.assertIn("Forge block removed, your text kept", output.getvalue())
+            self.assertNotIn("manual review required", output.getvalue())
 
     def test_update_archives_and_replaces_legacy_agents_wrapper_preamble(self) -> None:
         with tempfile.TemporaryDirectory() as tmpdir:

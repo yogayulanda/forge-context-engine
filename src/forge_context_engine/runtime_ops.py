@@ -27,7 +27,7 @@ from .install_manifest import (
     dump_manifest,
     load_manifest,
 )
-from .managed_blocks import has_managed_block, upsert_managed_block
+from .managed_blocks import has_managed_block, remove_managed_block, upsert_managed_block
 from .runtime_templates import iter_template_files, read_template
 from .version import __version__
 
@@ -228,6 +228,8 @@ USER_EDITABLE_MANAGED_PATHS = {
 }
 DETAIL_ENTRYPOINT_LEGACY_REPLACED = "legacy wrapper archived and replaced"
 DETAIL_ENTRYPOINT_MANUAL_REVIEW = "entrypoint contains unmanaged content; manual review required"
+DETAIL_OBSOLETE_BLOCK_REMOVED = "tool no longer selected; Forge block removed, your text kept"
+DETAIL_OBSOLETE_USER_FILE = "tool no longer selected; file has no Forge block, kept as yours"
 DETAIL_OBSOLETE_MANAGED_CLEANUP = "obsolete managed path cleanup"
 DETAIL_OBSOLETE_MANAGED_PRESERVED = "obsolete managed path preserved; manual review required"
 DETAIL_MIGRATION_V2_WRITE = "v2 context migration"
@@ -277,6 +279,7 @@ MESSAGES = {
         "conflict_reason_migration": "Reason: a direct migration target already exists, so Forge stopped before overwriting `.forge/context` or the legacy archive.",
         "conflict_reason_archive": "Reason: archiving this deprecated runtime path would overwrite an existing archive destination, so Forge stopped before moving it.",
         "conflict_reason_generic": "Reason: this path could not be updated safely without risking local changes.",
+        "conflict_reason_wrapper": "Reason: this file mixes old Forge text with other text, so Forge cannot tell which part is yours. Keep your own text outside the `FORGE MANAGED BLOCK` markers, delete the old Forge text, and run `forge update` again.",
         "conflict_action_review": "Review local changes first: `git diff -- {path}`",
         "conflict_action_migrate": "Review, move, rename, or remove the existing migration target or archive path before rerunning `forge migrate-context`.",
         "conflict_action_archive": "Review, move, rename, or remove the existing deprecated runtime archive path before rerunning `forge update`.",
@@ -356,6 +359,7 @@ MESSAGES = {
         "conflict_reason_migration": "Alasan: target migrasi langsung sudah ada, jadi Forge berhenti sebelum menimpa `.forge/context` atau arsip legacy.",
         "conflict_reason_archive": "Alasan: pengarsipan path runtime deprecated ini akan menimpa tujuan arsip yang sudah ada, jadi Forge berhenti sebelum memindahkannya.",
         "conflict_reason_generic": "Alasan: path ini tidak bisa diperbarui dengan aman tanpa berisiko menimpa perubahan lokal.",
+        "conflict_reason_wrapper": "Alasan: file ini mencampur teks Forge lama dengan teks lain, jadi Forge tidak tahu bagian mana milikmu. Simpan teksmu di luar penanda `FORGE MANAGED BLOCK`, hapus teks Forge lama, lalu jalankan `forge update` lagi.",
         "conflict_action_review": "Tinjau perubahan lokal dulu: `git diff -- {path}`",
         "conflict_action_migrate": "Tinjau, pindahkan, rename, atau hapus target migrasi atau path arsip yang sudah ada sebelum menjalankan ulang `forge migrate-context`.",
         "conflict_action_archive": "Tinjau, pindahkan, rename, atau hapus path arsip runtime deprecated yang sudah ada sebelum menjalankan ulang `forge update`.",
@@ -933,6 +937,7 @@ CONFLICT_REASON_KEYS = {
     DETAIL_CONFLICT_ARCHIVE: "conflict_reason_archive",
     DETAIL_CONFLICT_PROPOSAL: "conflict_reason_proposal",
     DETAIL_CONFLICT_EXISTING: "conflict_reason_existing",
+    DETAIL_ENTRYPOINT_MANUAL_REVIEW: "conflict_reason_wrapper",
 }
 
 
@@ -2138,9 +2143,7 @@ def _plan_legacy_entrypoint_cleanup(
     if not has_managed_block(existing):
         if not _looks_like_unmanaged_forge_thin_wrapper(existing):
             return None
-        archive_rel_path = _deprecated_root_wrapper_archive_path(rel_path)
-        if (target_root / archive_rel_path).exists():
-            return ("conflict", DETAIL_ENTRYPOINT_MANUAL_REVIEW, archive_rel_path)
+        archive_rel_path = _free_archive_path(target_root, rel_path, existing)
         return ("updated", DETAIL_ENTRYPOINT_LEGACY_REPLACED, archive_rel_path)
 
     start_marker = "<!-- BEGIN FORGE MANAGED BLOCK -->"
@@ -2160,9 +2163,7 @@ def _plan_legacy_entrypoint_cleanup(
         # User-owned content around the managed block: update only the block (spec section 6).
         return None
 
-    archive_rel_path = _deprecated_root_wrapper_archive_path(rel_path)
-    if (target_root / archive_rel_path).exists():
-        return ("conflict", DETAIL_ENTRYPOINT_MANUAL_REVIEW, archive_rel_path)
+    archive_rel_path = _free_archive_path(target_root, rel_path, existing)
     return ("updated", DETAIL_ENTRYPOINT_LEGACY_REPLACED, archive_rel_path)
 
 def _plan_obsolete_entrypoint_cleanup(
@@ -2180,10 +2181,12 @@ def _plan_obsolete_entrypoint_cleanup(
     if legacy_cleanup is not None:
         return legacy_cleanup
 
-    expected = upsert_managed_block("", current_content)[0]
-    if normalize_text(existing) == normalize_text(expected):
-        return ("updated", DETAIL_OBSOLETE_MANAGED_CLEANUP, None)
-    return ("conflict", DETAIL_ENTRYPOINT_MANUAL_REVIEW, None)
+    if not has_managed_block(existing):
+        return ("skipped", DETAIL_OBSOLETE_USER_FILE, None)
+    # The block is Forge-owned whatever version wrote it; text outside it is the user's and stays.
+    if remove_managed_block(existing).strip():
+        return ("updated", DETAIL_OBSOLETE_BLOCK_REMOVED, None)
+    return ("updated", DETAIL_OBSOLETE_MANAGED_CLEANUP, _free_archive_path(target_root, rel_path, existing))
 
 def _has_content_outside_managed_block(existing: str) -> bool:
     start = existing.index("<!-- BEGIN FORGE MANAGED BLOCK -->")
@@ -2193,6 +2196,22 @@ def _has_content_outside_managed_block(existing: str) -> bool:
 
 def _deprecated_root_wrapper_archive_path(rel_path: str) -> str:
     return f"{DEPRECATED_ROOT_WRAPPERS_ARCHIVE_ROOT}/{Path(rel_path).name}"
+
+
+def _free_archive_path(target_root: Path, rel_path: str, content: str) -> str:
+    """Archive path for an old wrapper: the plain name, a copy with the same text, or a dated name.
+
+    An earlier update may have archived another version already; that archive is never overwritten.
+    """
+
+    plain = _deprecated_root_wrapper_archive_path(rel_path)
+    name = Path(rel_path)
+    candidates = [plain, f"{DEPRECATED_ROOT_WRAPPERS_ARCHIVE_ROOT}/{name.stem}.{datetime.now().strftime('%Y-%m-%d')}{name.suffix}"]
+    for candidate in candidates:
+        path = target_root / candidate
+        if not path.exists() or path.read_text(encoding="utf-8") == content:
+            return candidate
+    return f"{DEPRECATED_ROOT_WRAPPERS_ARCHIVE_ROOT}/{name.stem}.{datetime.now().strftime('%Y-%m-%d-%H%M%S')}{name.suffix}"
 
 def _looks_like_unmanaged_forge_thin_wrapper(content: str) -> bool:
     """Detect a previous-generation Forge thin wrapper written without managed block markers."""
@@ -2411,15 +2430,22 @@ def _cleanup_obsolete_managed_file(
             report.add("conflict", rel_path, detail)
             report.add_note(f"Obsolete wrapper {rel_path} was preserved for manual review.")
             return
+        if status == "skipped":
+            report.add("skipped", rel_path, detail)
+            return
+        report.add("updated", rel_path, detail)
+        if archive_rel_path is not None:
+            report.add_note(f"Wrapper {rel_path} is no longer used by the selected tools; a copy is kept at {archive_rel_path}.")
         if dry_run:
-            report.add("updated", rel_path, detail)
+            return
+        if detail == DETAIL_OBSOLETE_BLOCK_REMOVED:
+            path.write_text(remove_managed_block(existing), encoding="utf-8")
             return
         if archive_rel_path is not None:
             archive_path = target_root / archive_rel_path
             archive_path.parent.mkdir(parents=True, exist_ok=True)
             archive_path.write_text(existing, encoding="utf-8")
         path.unlink()
-        report.add("updated", rel_path, detail)
         return
 
     expected_hash = manifest.managed_file_hashes.get(rel_path)
