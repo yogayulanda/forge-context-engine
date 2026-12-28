@@ -99,7 +99,7 @@ class TechDebtContractTests(unittest.TestCase):
 
     def test_conventions_define_run_folder_and_log(self) -> None:
         text = self.files[CONVENTIONS]
-        for token in ("## Run folder", "## Tech debt log", "`run_dir`", "never a number", "docs/tech-debt.md", "TD-<nnn>", "Never delete a row", "never a security weakness"):
+        for token in ("## Run folder", "## Tech debt log", "`run_dir`", "never a number", "docs/tech-debt.md", "TD-<nnn>", "Never delete a row", "| Severity | Category |", "never how to exploit it", "no `critical`"):
             self.assertIn(token, text)
         self.assertIn("conventions-artifacts.md", self.files[".forge/runtime/meta/conventions.md"])
 

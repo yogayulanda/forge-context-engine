@@ -46,28 +46,41 @@ Section that the executor and every reviewer write at the end of their report, a
 
 ```markdown
 ## Tech debt
-| Location | Problem | Impact | Suggested fix |
-|---|---|---|---|
-| payment/client.go:42 | HTTP client has no timeout | A slow provider can hang the request | Set `Timeout` from config |
+| Severity | Category | Location | Problem | Impact | Suggested fix |
+|---|---|---|---|---|---|
+| high | reliability | payment/client.go:42 | HTTP client has no timeout | A slow provider can hang the request | Set `Timeout` from config |
 Resolved: TD-004
 ```
 - Write `none` under the heading when there is nothing. `Resolved:` lists IDs from the log that this change fixes; leave the line out when there are none.
-- Only problems in files the change touches or the review reads. Not style nits, not ideas for new features, not findings that block this change (those are review findings), and never a security weakness (it goes to the reviewer's findings, never to a committed list).
+- Only problems in files the change touches or the review reads. Not style nits, not ideas for new features, and not findings that block this change: those are review findings.
+
+Severity (no `critical`: a problem that must be fixed now is a blocking review finding, not debt):
+
+| Severity | Use when | Example |
+|---|---|---|
+| `high` | Can cause an incident, wrong data, or a security hole when the code is used or changed | HTTP client without timeout; no rate limit on a public endpoint |
+| `medium` | Slows down changes or keeps causing small bugs | Same logic copied in 3 handlers; test with real time and sleeps |
+| `low` | Readability only | Misleading name; dead branch |
+
+Category: `reliability`, `performance`, `security`, `maintainability`, or `testing`.
+
+`security` rows name the weakness class, the location, and the fix, never how to exploit it: no payloads, steps, or affected accounts. Write "missing ownership check" or "no rate limit", not a request that reads another user's data. A weakness that is exploitable today is a blocking review finding, never debt.
 
 Log file format, created with this header when missing:
 
 ```markdown
 # Tech Debt
 
-Problems found by Forge runs in code they touched. Close an item by fixing it and setting its status to `resolved`.
+Problems found by Forge runs in code they touched, `high` first. Close an item by fixing it and setting its status to `resolved`.
 
-| ID | Location | Problem | Impact | Suggested fix | Found | Status |
-|---|---|---|---|---|---|---|
-| TD-001 | payment/client.go:42 | HTTP client has no timeout | A slow provider can hang the request | Set `Timeout` from config | 2026-12-28 fix/PAY-123-transfer-timeout | open |
+| ID | Severity | Category | Location | Problem | Impact | Suggested fix | Found | Status |
+|---|---|---|---|---|---|---|---|---|
+| TD-001 | high | reliability | payment/client.go:42 | HTTP client has no timeout | A slow provider can hang the request | Set `Timeout` from config | 2026-12-28 fix/PAY-123-transfer-timeout | open |
 ```
 
 Merge rules (the orchestrator in `forge-orchestrate`, or the mode itself when it runs alone):
-1. Read the log. Skip a new row whose file and problem match an `open` row, even when the line number or wording differs.
+1. Read the log. Skip a new row whose file and problem match an `open` row, even when the line number or wording differs; keep the higher severity of the two.
 2. Give each new row the next free `TD-<nnn>` number. `Found` is the date and the branch.
 3. Set the status of every `Resolved:` ID to `resolved (<YYYY-MM-DD>)`. Never delete a row.
-4. Before saving, check the rows against `Output redaction` in `.forge/adapter.md`.
+4. Keep the table sorted: `open` rows by severity (`high`, `medium`, `low`), then by ID; `resolved` rows last.
+5. Before saving, check the rows against `Output redaction` in `.forge/adapter.md`, and check every `security` row against the rule above.

@@ -9,7 +9,7 @@ Changed:
 
 Added:
 
-- Tech debt log for `forge-orchestrate`: the executor and every reviewer end their report with a `Tech debt` section (`none` is allowed). At Publish the orchestrator merges new rows into `docs/tech-debt.md` without duplicates, marks fixed rows `resolved`, and commits the file with the change. Path: `artifacts.tech_debt_file`. On Copilot the git guard lets the orchestrator edit only that file outside `.forge/`. Existing installs with an edited `forge.config.yaml` can add the key by hand; the default applies without it.
+- Tech debt log for `forge-orchestrate`: the executor and every reviewer end their report with a `Tech debt` section (`none` is allowed). Each row has a severity (`high`, `medium`, `low`) and a category, `security` included without exploit details. At Publish the orchestrator merges new rows into `docs/tech-debt.md` without duplicates, sorted `high` first, marks fixed rows `resolved`, and commits the file with the change. Path: `artifacts.tech_debt_file`. On Copilot the git guard lets the orchestrator edit only that file outside `.forge/`. Existing installs with an edited `forge.config.yaml` can add the key by hand; the default applies without it.
 
 Added (proposed, `specs/orchestrate.md`):
 
