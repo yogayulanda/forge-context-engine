@@ -7,7 +7,7 @@ confidence: high
 source: human
 evidence: [{ type: doc, ref: ../modes/orchestrate.md }]
 owner: forge-context-engine
-updated: 2026-11-25
+updated: 2026-12-30
 ---
 
 # Worker: Planner
@@ -33,10 +33,10 @@ Turn one request into an SDD, and after Gate 1, turn the SDD into an ECP.
    Then check for each of these and write one question per real finding:
    - The request can be read in more than one way, and the readings lead to different code.
    - The request contradicts the code, `.forge/context`, or an ADR (for example, asks for a field the contract forbids).
-   - `.forge/context` contradicts the code (drift). Code wins as evidence, but ask which one the human intends.
+   - `.forge/context` contradicts the code (drift) and the request depends on that point. Code wins as evidence: follow the code and list the drift under `Assumptions I Will Use`. Ask only when it changes a contract, data, or a high-risk area.
    - A value is missing that you cannot find in the repo: limits, field names, error codes, status values, timeouts, ownership.
    - An existing open question in `.forge/context` blocks this request.
-   Do not ask what the repo already answers: look it up and cite it. Do not ask about things that do not change the code or the risk. When a wrong guess is cheap to undo and touches no high-risk area, use your recommendation and list it under `Assumptions I Will Use`.
+   Then filter every question by `Questions` in `Chat reply format` of `.forge/adapter.md`: try to answer it yourself first, drop what the repo or the standards answer, and drop the kinds it says never to ask. Do not ask what the repo already answers: look it up and cite it. Do not ask about things that do not change the code or the risk. When a wrong guess is cheap to undo and touches no high-risk area, use your recommendation and list it under `Assumptions I Will Use`. Zero questions is the normal result for a clear request.
    If any question exists, save the plan with status `blocked_by_decision` and return. Otherwise continue.
    On resume with answers: answers may arrive in one reply or one at a time through the orchestrator's question tool, and a free-text answer is valid. Record them in the plan under `Confirmed Decisions`, then continue. Ask again only if an answer creates a new blocking question.
 3. Choose specialties before writing the SDD: use the ones you were given, otherwise run `grep -sH '^applies_when:' .forge/agents/*.md .forge/runtime/agents/specialties/*.md` and match them to the files you found. Do not open every overlay. A file in `.forge/agents/` wins over the same name. Then read your sections of the chosen ones (`Specialty overlays` above).
