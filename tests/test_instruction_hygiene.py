@@ -113,6 +113,23 @@ class InstructionHygieneTests(unittest.TestCase):
         self.assertIn("`Risk Check`", self.files[".forge/adapter.md"])
         self.assertIn("risk check", self.files[".forge/runtime/agents/forge-reviewer.md"])
 
+    def test_orchestrator_loads_reply_rules_and_asks_only_blocking_questions(self) -> None:
+        adapter = self.files[".forge/adapter.md"]
+        questions = adapter.split("## Chat reply format")[1].split("\n## ")[0].split("Questions:")[1]
+        self.assertIn("Answer it yourself first.", questions)
+        self.assertIn("Never ask about what the standards or the repository decide", questions)
+        load = "awk '/^## /{p=/^## (Writing style|Chat reply format)/} p' .forge/adapter.md"
+        for path in (".forge/skills/forge-orchestrate/SKILL.md", ".github/agents/forge-orchestrator.agent.md"):
+            self.assertIn(load, self.files[path], path)
+        printed = subprocess.run(["awk", "/^## /{p=/^## (Writing style|Chat reply format)/} p"], input=adapter, capture_output=True, text=True, check=True).stdout
+        self.assertEqual(re.findall(r"^## (.+)$", printed, re.M), ["Writing style", "Chat reply format"])
+        self.assertIn("`Questions` in `Chat reply format`", self.files[".forge/runtime/agents/forge-planner.md"])
+        mode = self.files[".forge/runtime/modes/orchestrate.md"]
+        self.assertIn("send the plan back to the planner once", mode)
+        self.assertIn("`Use all recommendations` (recommended)", mode)
+        for status in ("mr_opened", "done_uncommitted", "awaiting_clarification", "awaiting_sdd_approval", "blocked_by_environment"):
+            self.assertIn(f"| `{status}`", mode.split("## outputs")[1].split("\n## ")[0], status)
+
     def test_chat_replies_end_with_a_recommendation_and_one_next_step(self) -> None:
         adapter = self.files[".forge/adapter.md"]
         fmt = adapter.split("## Chat reply format")[1].split("\n## ")[0]

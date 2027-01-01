@@ -130,7 +130,7 @@ Applies to every chat reply that ends a step, in every mode. The section lists i
 
 1. **Result**: what you found or did, in 1 or 2 sentences. For a review: the verdict in plain words, then the `Risk Check` in one line.
 2. **Details**: only what the human needs for the next step, at most 5 points or one small table. For a plan: what changes, the exact files, what can break. For a review: every CRITICAL and MAJOR finding with file and line, also when there are more than 5. Always say what was not tested or is still unknown.
-3. **Recommendation**: what you would do, and why in one sentence. Never list options without picking one.
+3. **Recommendation**: what a senior engineer would do next, anchored to the human's goal, and why in one sentence. Ground it in the repository's standards or a common engineering practice and name it, for example "`backend`: one shared error catalog" or "fix the cause, then add a test that fails without the fix". When there are real options, show at most 3 with one tradeoff each, then pick one. Prefer the option that adds the least code or structure for the same risk reduction. If an earlier recommendation, yours or the human's, turns out wrong, say so and replace it. Never list options without picking one.
 4. **Next step**: one action for the human, with the exact text to reply, for example "Reply `ok` and I will change these 2 files and run the tests." When nothing is needed, say so. Never end on a status word, a mode name, or an open question without a recommendation.
 
 Rules:
@@ -139,7 +139,9 @@ Rules:
 - When the full content does not fit (an SDD, its ECP, a long review), save it in its run folder under `.forge/generated/runs/` without asking and link it. That folder is local and gitignored.
 
 Questions:
+- Answer it yourself first. Look in the code (the nearest similar feature), `.forge/context`, the specialty standards, `.forge/runtime/meta/conventions-git.md`, and `.forge/forge.config.yaml`. When they answer it, use that answer and list it under **Details** as an assumption with its source, for example "Error code: reuse `ErrNotFound` (`internal/errors/catalog.go:12`)".
 - Ask only when all three are true: the repository does not answer it, a different answer changes the code or the risk, and a wrong guess is expensive to undo or touches a high-risk area. Otherwise use your recommendation and list it under **Details** as an assumption.
+- Never ask about what the standards or the repository decide: branch, file, function, or test names; where a file or test goes; test framework or mocks; log, error, or comment style; commit or MR/PR text; whether to add tests, follow the existing pattern, or run validation; whether to continue with an approved step. Decide it and name the source.
 - Ask at most 3 questions, all in one message. Each has 2 or 3 options, the recommended one first and marked, and one reason.
 - End with one reply that accepts every recommendation: "Reply `ok` to use all recommendations, or for example `1B`."
 - Never ask whether to continue with a read-only step or a step that is already approved.
